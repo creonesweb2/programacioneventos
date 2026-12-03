@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditorios 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobrio e institucional, una herramienta de trabajo diaria.
+   IDEA: el tablero de reservas de una oficina de eventos, un año en una pared.
+   PICTURE: el calendario 2027 completo, con los días pintados por uso.
+   COLOUR and TYPE: verde Universidad El Bosque #004848 dominante, lima #81BB26 de acento, azul para eventos, rojo para festivos; Montserrat.
+   LAYOUT: encabezado con cifras, pestañas, calendario de 12 meses; eventos y reservas como tablas editables. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f6,#0f1a1a);--card:light-dark(#fff,#162525);--ink:light-dark(#14262a,#e6eeee);--mut:light-dark(#5b6b6d,#9fb2b2);--line:light-dark(#dfe6e4,#2a3b3b);--dk:#004848;--lime:#81BB26;--ev:#1f5fbf;--mo:light-dark(#bdd7ee,#36577a);--moInk:light-dark(#1f3864,#e3eefb);--fe:#c00000;--ex:#81BB26;--warn:light-dark(#fde9e7,#4a2020)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.band{padding:clamp(16px,3vw,32px) max(4vw,14px)}
+h1,h2{line-height:1.1;margin:0;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--dk);color:#fff}
+header .top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(24px,3.4vw,36px);font-weight:800}
+header h1 span{color:var(--lime)}
+header p{margin:6px 0 0;color:#cfe3df;font-size:14px}
+.kpis{display:flex;flex-wrap:wrap;gap:10px}
+.kpi{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 14px;min-width:96px}
+.kpi b{display:block;font-size:22px;font-weight:800}
+.kpi small{font-size:12px;color:#cfe3df}
+.kpi.alert b{color:#ffb3a8}
+nav.tabs{display:flex;gap:6px;margin-top:18px;flex-wrap:wrap}
+nav.tabs button{background:transparent;border:0;color:#cfe3df;padding:10px 16px;border-radius:10px 10px 0 0;cursor:pointer;font-weight:600;min-height:44px}
+nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+#status{font-size:13px;color:#ffe08a;margin-top:8px;min-height:1em}
+</style>
+<header class="band" style="padding-bottom:0">
+  <div class="top">
+    <div>
+      <h1>Auditorios <span>2027</span></h1>
+      <p>Línea de Eventos y Congresos · reservas en SALA, de 6:00 a. m. a 7:00 p. m.</p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <div id="status">Cargando datos…</div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="t-cal" aria-selected="true" data-v="cal">Calendario</button>
+    <button role="tab" id="t-ev" aria-selected="false" data-v="ev">Eventos</button>
+    <button role="tab" id="t-res" aria-selected="false" data-v="res">Reservas SALA</button>
+  </nav>
+</header>
+
+<style>
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--mut);margin-bottom:14px;align-items:center}
+.legend i{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:6px}
+.year{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.month{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px}
+.month h3{margin:0 0 6px;font-size:15px;color:var(--dk);font-weight:800}
+:root[data-theme=dark] .month h3{color:var(--lime)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .month h3{color:var(--lime)}}
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.grid7 .wd{font-size:11px;font-weight:700;color:var(--mut)}
+.d{border:0;background:transparent;border-radius:6px;height:30px;font-size:13px;cursor:default;padding:0}
+.d.sun{color:var(--mut)}
+.d.ev{background:var(--ev);color:#fff;font-weight:700;cursor:pointer}
+.d.mo{background:var(--mo);color:var(--moInk);font-weight:700;cursor:pointer}
+.d.fe{background:var(--fe);color:#fff;font-weight:700;cursor:pointer}
+.d.ex{background:var(--ex);color:#10301a;font-weight:700;cursor:pointer}
+.d.cx{outline:3px solid #ff9f1a;outline-offset:-3px}
+.d.sel{box-shadow:0 0 0 2px var(--ink)}
+#tip{position:fixed;z-index:50;pointer-events:none;background:#0d2a2a;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;max-width:340px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:none}
+#tip b{color:var(--lime)}
+#tip div{margin-top:3px}
+#detail{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+#detail h2{font-size:18px}
+#detail ul{margin:8px 0 0;padding-left:18px}
+</style>
+<section class="band" id="v-cal">
+  <div class="legend">
+    <span><i style="background:var(--ev)"></i>Día de evento</span>
+    <span><i style="background:var(--mo)"></i>Montaje de stands</span>
+    <span><i style="background:var(--ex)"></i>Evento fuera de la Universidad</span>
+    <span><i style="background:var(--fe)"></i>Festivo</span>
+    <span><i style="outline:3px solid #ff9f1a;outline-offset:-3px"></i>Cruce de espacio y horario</span>
+    <span>Pase el cursor o toque un día para ver espacio, uso y evento.</span>
+  </div>
+  <div class="year" id="year"></div>
+  <div id="detail"><h2>Seleccione un día</h2><p style="margin:6px 0 0;color:var(--mut)">Toque un día marcado para ver qué hay reservado en cada auditorio.</p></div>
+  <div id="tip" role="tooltip"></div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.btn{background:var(--dk);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--fe);border:1px solid var(--line)}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--dk);color:#fff;text-align:left;padding:10px;font-size:12px;font-weight:700;white-space:nowrap;position:sticky;top:0}
+td{border-top:1px solid var(--line);padding:6px 10px;vertical-align:middle}
+td input,td select,.bar input,.bar select,form input,form select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px;min-height:40px;font-size:16px;width:100%}
+td input[type=number]{width:70px}
+.bar select{width:auto;min-width:170px}.bar input{width:auto;flex:0 1 260px}
+td select{min-width:128px}
+td select[data-f=estado]{min-width:150px}
+#evBody select[data-f=estado]{min-width:118px}
+#evBody select[data-f=auditorio],#evBody select[data-f=almuerzo]{min-width:205px}
+#resBody td:nth-child(4){white-space:nowrap}
+td .btn{padding:8px 10px;min-height:40px;font-size:13px}
+th{white-space:normal;min-width:70px}
+td input[type=date]{min-width:140px}
+tr.cancel td{opacity:.5}
+.al{color:var(--fe);font-weight:700;font-size:12px}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.nm{font-weight:600;min-width:240px}
+.sub{font-size:12px;color:var(--mut)}
+dialog{border:0;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}
+dialog form{padding:20px;display:grid;gap:12px}
+dialog label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+</style>
+<section class="band" id="v-ev" hidden>
+  <div class="bar">
+    <button class="btn" id="addEv">+ Agregar evento</button>
+    <input id="eTxt" placeholder="Buscar evento" aria-label="Buscar evento">
+    <select id="eMes" aria-label="Mes"></select>
+    <select id="eFac" aria-label="Facultad"></select>
+    <button class="btn ghost" id="xlsEv">Descargar Excel</button>
+    <span class="sub" id="eCount"></span>
+  </div>
+  <p class="sub" style="margin:-4px 0 12px">Para cambiar la fecha, cambie la <b>fecha de inicio</b>: todos los espacios, horarios y montajes del evento se mueven solos. Para los espacios y la facultad, use <b>Editar</b>. «Descargar Excel» baja la lista que está viendo (con el mes, la facultad o la búsqueda que tenga seleccionados).</p>
+  <div class="wrap"><table>
+    <thead><tr><th>Evento</th><th>Fecha inicio</th><th>Días</th><th>Termina</th><th>Espacios reservados</th><th>Estado</th><th></th></tr></thead>
+    <tbody id="evBody"></tbody>
+  </table></div>
+</section>
+
+<style>
+.chips{display:grid;gap:4px;min-width:300px}
+.chip{font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+.chip b{color:var(--dk)}
+:root[data-theme=dark] .chip b{color:var(--lime)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chip b{color:var(--lime)}}
+td input[type=time]{min-width:112px}
+.sp{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;background:var(--bg)}
+.sp .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.days{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px}
+.days label{display:flex;gap:4px;align-items:center;font-weight:500}
+.days input{width:18px!important;min-height:18px!important}
+[hidden]{display:none!important}
+dialog{max-width:760px}
+dialog form{max-height:88vh;overflow:auto}
+</style>
+<section class="band" id="v-res" hidden>
+  <div class="bar">
+    <select id="fMes" aria-label="Mes"></select>
+    <select id="fAud" aria-label="Espacio"></select>
+    <select id="fEst" aria-label="Estado"></select>
+    <input id="fTxt" placeholder="Buscar evento o ID SALA" aria-label="Buscar">
+    <label class="sub"><input type="checkbox" id="fAl" style="width:auto;min-height:0"> Solo con alerta</label>
+    <button class="btn ghost" id="copy">Copiar para Excel</button>
+    <button class="btn" id="dl" hidden>Descargar Excel (CSV)</button>
+  </div>
+  <div class="wrap"><table>
+    <thead><tr><th>Fecha</th><th>Evento</th><th>Uso</th><th>Espacio</th><th>Hora inicio</th><th>Hora fin</th><th>Estado</th><th>ID reserva SALA</th><th>Fecha solicitud</th><th>Observaciones</th><th>Alerta</th></tr></thead>
+    <tbody id="resBody"></tbody>
+  </table></div>
+  <p class="sub" id="resCount"></p>
+</section>
+
+<dialog id="dlg">
+  <form id="evForm" method="dialog">
+    <h2 id="dlgT" style="font-size:20px">Agregar evento</h2>
+    <label>Nombre del evento<input name="nombre" required></label>
+    <label>Facultad o dependencia<input name="facultad" list="facList" placeholder="Escriba o elija de la lista"></label>
+    <datalist id="facList"></datalist>
+    <div class="row2">
+      <label>Fecha de inicio<input name="inicio" type="date" required></label>
+      <label>Días de duración<input name="dias" type="number" min="1" max="15" value="1" required></label>
+    </div>
+    <div class="row2">
+      <label>Sede<select name="sede"><option value="universidad">Universidad El Bosque</option><option value="externa">Fuera de la Universidad</option></select></label>
+      <label id="lugarL" hidden>Ciudad y lugar<input name="lugar" placeholder="Ej.: Barranquilla – Hotel Country"></label>
+    </div>
+    <div class="row2">
+      <label>Modalidad<select name="modalidad"><option>Presencial</option><option>Híbrido</option><option>Virtual</option></select></label>
+      <label>Notas<input name="notas"></label>
+    </div>
+    <div id="spBox" style="display:grid;gap:10px">
+    <h3 style="margin:6px 0 0;font-size:16px">Espacios en la Universidad</h3>
+    <div id="spList" style="display:grid;gap:10px"></div>
+    <button class="btn ghost" type="button" id="addSp">+ Agregar espacio</button>
+    </div>
+    <p class="sub" id="extNote" hidden style="margin:0">Los eventos fuera de la Universidad aparecen en el calendario y en la lista de eventos, pero no generan reservas en SALA.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:-20px;background:var(--card);padding:10px 0">
+      <button class="btn ghost" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn" value="ok">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cfm"><form method="dialog" style="padding:20px;display:grid;gap:14px">
+  <p id="cfmT" style="margin:0"></p>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" value="no">No</button><button class="btn" value="si" style="background:var(--fe)">Sí, eliminar</button></div>
+</form></dialog>
+
+<script>
+{
+const MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const DIA=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+const ESPACIOS=["Principal","Central","Fundadores","Auditorio HUB","Cocreación HUB","Sala VIP (piso 6)","Plazoleta","Salón"];
+const ESPLBL={"Principal":"Auditorio Principal","Central":"Auditorio Central","Fundadores":"Auditorio Fundadores (piso 7)","Plazoleta":"Plazoleta de la Universidad","Salón":"Salón (escribir nombre)"};
+const USOS=["Charla / evento académico","Muestra comercial","Almuerzos","Refrigerio","Sesión simultánea","Otro"];
+const ESTADOS=["Por solicitar","Solicitada","Confirmada","Rechazada","Cancelada"];
+const ECOL={"Por solicitar":["#eeeeee","#333"],"Solicitada":["#ddebf7","#1f3864"],"Confirmada":["#d9ead3","#274e13"],"Rechazada":["#f4cccc","#7f0000"],"Cancelada":["#e7e6e6","#555"]};
+const FEST={"2027-01-01":"Año Nuevo","2027-01-11":"Reyes Magos","2027-03-22":"San José","2027-03-25":"Jueves Santo","2027-03-26":"Viernes Santo","2027-05-01":"Día del Trabajo","2027-05-10":"Ascensión del Señor","2027-05-31":"Corpus Christi","2027-06-07":"Sagrado Corazón","2027-07-05":"San Pedro y San Pablo","2027-07-20":"Independencia de Colombia","2027-08-07":"Batalla de Boyacá","2027-08-16":"Asunción de la Virgen","2027-10-18":"Día de la Raza","2027-11-01":"Todos los Santos","2027-11-15":"Independencia de Cartagena","2027-12-08":"Inmaculada Concepción","2027-12-25":"Navidad"};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pd=s=>{const[a,b,c]=String(s).split("-").map(Number);return new Date(a,b-1,c)};
+const ds=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const fmt=s=>{const d=pd(s);return d.getDate()+" "+MES[d.getMonth()].slice(0,3).toLowerCase()};
+const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||""));
+const okT=t=>/^\d{2}:\d{2}$/.test(String(t||""));
+const ft=t=>{if(!okT(t))return"";let[h,m]=t.split(":").map(Number);const ap=h<12?"a. m.":(h===12&&m===0?"m.":"p. m.");h=h%12||12;return h+":"+String(m).padStart(2,"0")+" "+ap};
+const spName=x=>{if(x.espacio!=="Salón")return ESPLBL[x.espacio]||x.espacio;const n=String(x.salon||"").trim();return !n?"Salón (sin nombre)":/^sal[oó]n\b/i.test(n)?n:"Salón "+n};
+const SEED={"resistencia-antimicrobiana":{facultad:"Vicerrectoría de Investigaciones",nombre:"XVIII Simposio Internacional de Resistencia Antimicrobiana",inicio:"2027-03-03",dias:3,auditorio:"Principal",almuerzos:true,modalidad:"Híbrido"},
+"salud-sexual-reproductiva":{nombre:"Congreso de Salud Sexual y Reproductiva",inicio:"2027-03-10",dias:1,auditorio:"Principal",notas:"Confirmar aforo esperado."},
+"fulbright-ingenieria":{facultad:"Ingeniería",nombre:"Simposio Fulbright – Facultad de Ingeniería",inicio:"2027-04-13",dias:2,auditorio:"Fundadores"},
+"dermatologia":{facultad:"Medicina",nombre:"III Simposio de Dermatología",inicio:"2027-05-14",dias:1,auditorio:"Principal",almuerzos:true,notas:"Fecha propuesta (alternativa: viernes 21 de mayo). Fecha habitual: 19 de marzo."},
+"enfermeria":{facultad:"Enfermería",nombre:"Evento académico de Enfermería",inicio:"2027-05-19",dias:1,auditorio:"Fundadores",notas:"Confirmar aforo esperado."},
+"helix":{nombre:"Helix 2027",inicio:"2027-06-03",dias:1,auditorio:"Fundadores",notas:"Confirmar aforo esperado."},
+"bioetica":{nombre:"Seminario Internacional de Bioética",inicio:"2027-08-12",dias:3,auditorio:"Principal",almuerzos:true},
+"oftalmologia-optometria":{facultad:"Medicina",nombre:"III Jornada Oftalmología y Optometría",inicio:"2027-08-27",dias:1,auditorio:"Principal"},
+"residentes-medicina-fisica":{facultad:"Medicina",nombre:"Congreso de Residentes de Medicina Física y Rehabilitación",inicio:"2027-09-03",dias:1,auditorio:"Principal"},
+"fisioterapia":{nombre:"Evento académico de Fisioterapia",inicio:"2027-09-14",dias:1,auditorio:"Fundadores"},
+"medicina-interna-santa-clara":{facultad:"Medicina",nombre:"Congreso Medicina Interna (Hospital Santa Clara)",inicio:"2027-09-17",dias:1,auditorio:"Principal",notas:"Confirmar si se realiza en la Universidad o en el Hospital Santa Clara."},
+"pediatria-neonatologia":{nombre:"Simposio de Pediatría y Neonatología",inicio:"2027-09-23",dias:3,auditorio:"Principal",almuerzos:true,notas:"Fecha nueva (fecha habitual: 21 de agosto)."},
+"instrumentacion-quirurgica":{facultad:"Medicina",nombre:"Jornada Actualización Instrumentación Quirúrgica",inicio:"2027-10-06",dias:1,auditorio:"Principal"},
+"salud-global":{facultad:"Medicina",nombre:"Simposio de Salud Global",inicio:"2027-10-08",dias:2,auditorio:"Fundadores",notas:"Fecha propuesta (fecha inicial: 23 y 24 de octubre; el 24 caía domingo)."},
+"edudigitrends":{facultad:"Educación",nombre:"IV Congreso EduDigiTrends",inicio:"2027-10-23",dias:1,auditorio:"Principal",modalidad:"Híbrido"},
+"medicina-familiar":{facultad:"Medicina",nombre:"Congreso y Precongreso Medicina Familiar",inicio:"2027-10-27",dias:4,auditorio:"Principal",almuerzos:true,modalidad:"Híbrido"},
+"odontologia-pediatrica":{facultad:"Odontología",nombre:"X Jornada Odontología Pediátrica",inicio:"2027-11-05",dias:1,auditorio:"Fundadores",modalidad:"Híbrido",notas:"Rango del 5 al 13 de noviembre: ajustar inicio y días según los días presenciales."},
+"ortopedia":{facultad:"Medicina",nombre:"Congreso de Ortopedia",inicio:"2027-11-12",dias:1,auditorio:"Principal",almuerzos:true,notas:"Rango del 12 al 21 de noviembre: ajustar inicio y días según los días presenciales."},
+"medicina-interna-los-cobos":{facultad:"Medicina",nombre:"Congreso Medicina Interna – Los Cobos",inicio:"2027-11-25",dias:3,auditorio:"Principal",almuerzos:true,notas:"Confirmar si se realiza en la Universidad o en Los Cobos Medical Center."}};
+
+let db=null,local=false,canWrite=true,EV={},SEG={},sel=null,editId=null;
+const LK="auditorios2027_v1";
+const status=t=>{$("#status").textContent=t||""};
+function loadLocal(){let o=null;try{o=JSON.parse(localStorage.getItem(LK)||"null")}catch{}
+  if(o&&o.EV){EV=o.EV;SEG=o.SEG||{}}else{EV={};for(const[k,v]of Object.entries(SEED))EV[k]={montaje:true,modalidad:"Presencial",estado:"Activo",notas:"",...v};SEG={}}}
+function keepLocal(){try{localStorage.setItem(LK,JSON.stringify({EV,SEG}));return true}catch{return false}}
+
+/* Espacios de un evento (convierte el formato anterior) */
+function espacios(e){
+  if(Array.isArray(e.espacios))return e.espacios.filter(x=>x&&x.espacio);
+  const L=[{id:"e1",espacio:ESPACIOS.includes(e.auditorio)?e.auditorio:"Principal",uso:"Charla / evento académico",dias:"todos",hi:"06:00",hf:"19:00",montaje:e.montaje!==false}];
+  if(e.almuerzos){const a=ESPACIOS.includes(e.espacioAlmuerzo)?e.espacioAlmuerzo:"Fundadores";if(a!==L[0].espacio)L.push({id:"alm",espacio:a,uso:"Almuerzos",dias:"todos",hi:"06:00",hf:"19:00",montaje:false})}
+  return L;
+}
+const isExt=e=>e&&e.sede==="externa";
+const mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+
+/* Reservas generadas */
+function reservas(){
+  const out=[];
+  for(const[id,e]of Object.entries(EV)){
+    if(!okDate(e.inicio)||isExt(e))continue;
+    const n=Math.max(1,Math.min(15,+e.dias||1)),canc=e.estado==="Cancelado";
+    for(const x of espacios(e)){
+      const name=spName(x),hi0=okT(x.hi)?x.hi:"06:00",hf0=okT(x.hf)?x.hf:"19:00";
+      const days=x.dias==="todos"||!Array.isArray(x.dias)?[...Array(n).keys()].map(i=>i+1):x.dias.filter(d=>d>=1&&d<=n);
+      const push=(i,fecha,uso)=>{const key=id+"__"+x.id+"__"+i,s=SEG[key]||{};
+        out.push({key,evId:id,ev:e.nombre||"(sin nombre)",fecha,uso,aud:name,hi:okT(s.hi)?s.hi:hi0,hf:okT(s.hf)?s.hf:hf0,estado:canc?"Cancelada":(s.estado||"Por solicitar"),idSala:s.idSala||"",sol:s.sol||"",obs:s.obs||"",dia:i,canc})};
+      if(x.montaje&&days.length)push(0,add(e.inicio,days[0]-2),"Montaje");
+      for(const i of days)push(i,add(e.inicio,i-1),x.uso||"Charla / evento académico");
+    }
+  }
+  out.sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hi.localeCompare(b.hi)||a.aud.localeCompare(b.aud));
+  const act=r=>!r.canc&&r.estado!=="Cancelada"&&r.estado!=="Rechazada",g={};
+  for(const r of out){r.act=act(r);if(r.act)(g[r.fecha+"|"+r.aud.toLowerCase()]=g[r.fecha+"|"+r.aud.toLowerCase()]||[]).push(r)}
+  for(const L of Object.values(g))for(const r of L)r.cx=L.some(o=>o!==r&&mins(o.hi)<mins(r.hf)&&mins(r.hi)<mins(o.hf));
+  for(const r of out){const d=pd(r.fecha);r.alerta=r.cx?"Cruce de espacio":FEST[r.fecha]?"Festivo: "+FEST[r.fecha]:d.getDay()===0?"Domingo":mins(r.hf)<=mins(r.hi)?"Horario inválido":(r.estado==="Confirmada"&&!r.idSala)?"Falta ID SALA":""}
+  return out;
+}
+
+function renderKpis(R){
+  const evs=Object.values(EV).filter(e=>e.estado!=="Cancelado").length,act=R.filter(r=>r.act);
+  const k=[[evs,"eventos activos"],[act.length,"reservas"],[act.filter(r=>r.estado==="Confirmada").length,"confirmadas"],[act.filter(r=>r.estado==="Por solicitar").length,"por solicitar"],[R.filter(r=>r.alerta).length,"alertas"]];
+  $("#kpis").innerHTML=k.map((x,i)=>`<div class="kpi${i===4&&x[0]?" alert":""}"><b>${x[0]}</b><small>${x[1]}</small></div>`).join("");
+}
+
+/* Calendario */
+let byDay={},extDay={};
+function renderCal(R){
+  byDay={};for(const r of R)if(r.act)(byDay[r.fecha]=byDay[r.fecha]||[]).push(r);
+  extDay={};for(const e of Object.values(EV))if(isExt(e)&&e.estado!=="Cancelado"&&okDate(e.inicio)){const n=Math.max(1,Math.min(15,+e.dias||1));for(let i=0;i<n;i++)(extDay[add(e.inicio,i)]=extDay[add(e.inicio,i)]||[]).push(e)}
+  let h="";
+  for(let m=0;m<12;m++){
+    const off=(new Date(2027,m,1).getDay()+6)%7,days=new Date(2027,m+1,0).getDate();
+    h+=`<div class="month"><h3>${MES[m]}</h3><div class="grid7">${["L","M","M","J","V","S","D"].map(x=>`<div class="wd">${x}</div>`).join("")}`;
+    for(let i=0;i<off;i++)h+="<span></span>";
+    for(let d=1;d<=days;d++){
+      const s=ds(new Date(2027,m,d)),L=byDay[s]||[];
+      let c="d"+(new Date(2027,m,d).getDay()===0?" sun":"");
+      if(FEST[s])c+=" fe";else if(L.some(r=>r.uso!=="Montaje"))c+=" ev";else if(extDay[s])c+=" ex";else if(L.length)c+=" mo";
+      if(L.some(r=>r.cx))c+=" cx";if(sel===s)c+=" sel";
+      h+=`<button class="${c}" data-d="${s}" aria-label="${d} de ${MES[m]}">${d}</button>`;
+    }
+    h+="</div></div>";
+  }
+  $("#year").innerHTML=h;if(sel)renderDetail(sel);
+}
+function lines(s){
+  const L=(byDay[s]||[]).slice().sort((a,b)=>a.hi.localeCompare(b.hi)||a.aud.localeCompare(b.aud)),out=[];
+  if(FEST[s])out.push(["Festivo",FEST[s]]);
+  for(const e of extDay[s]||[])out.push(["Fuera de la Universidad"+(e.lugar?" · "+e.lugar:""),e.nombre||"(sin nombre)"]);
+  for(const r of L)out.push([r.aud+" · "+r.uso+" ("+ft(r.hi)+" – "+ft(r.hf)+")",r.ev+(r.idSala?" · ID "+r.idSala:"")+(r.cx?" — ¡cruce!":"")]);
+  return out;
+}
+function title(s){const d=pd(s);return DIA[d.getDay()]+" "+d.getDate()+" de "+MES[d.getMonth()].toLowerCase()}
+function renderDetail(s){const l=lines(s);
+  $("#detail").innerHTML=`<h2>${esc(title(s))}</h2>`+(l.length?`<ul>${l.map(x=>`<li><b>${esc(x[0])}:</b> ${esc(x[1])}</li>`).join("")}</ul>`:`<p style="margin:6px 0 0;color:var(--mut)">Todos los espacios libres.</p>`)}
+const tip=$("#tip");
+$("#year").addEventListener("mouseover",e=>{const b=e.target.closest(".d");const l=b?lines(b.dataset.d):[];if(!l.length){tip.style.display="none";return}
+  tip.innerHTML=`<b>${esc(title(b.dataset.d))}</b>`+l.map(x=>`<div>${esc(x[0])}: ${esc(x[1])}</div>`).join("");tip.style.display="block"});
+$("#year").addEventListener("mousemove",e=>{const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-w-8))+"px";tip.style.top=(e.clientY+h+20>innerHeight?e.clientY-h-10:e.clientY+16)+"px"});
+$("#year").addEventListener("mouseleave",()=>tip.style.display="none");
+$("#year").addEventListener("click",e=>{const b=e.target.closest(".d");if(!b)return;sel=b.dataset.d;document.querySelectorAll(".d.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");renderDetail(sel)});
+
+/* Eventos */
+const FACS=["Medicina","Odontología","Enfermería","Psicología","Ingeniería","Ciencias","Educación","Ciencias Económicas y Administrativas","Creación y Comunicación","Ciencias Jurídicas y Políticas","Departamento de Bioética","Vicerrectoría de Investigaciones","Biblioteca"];
+function evFiltered(all){
+  const q=fold($("#eTxt").value.trim()),m=$("#eMes").value,fa=$("#eFac").value;
+  return all.filter(([id,e])=>{const n=Math.max(1,+e.dias||1);return(!q||fold(e.nombre+" "+(e.facultad||"")).includes(q))&&(!fa||(e.facultad||"")===fa)&&(!m||(okDate(e.inicio)&&(e.inicio.slice(5,7)===m||add(e.inicio,n-1).slice(5,7)===m)))});
+}
+function fillFac(){const cur=$("#eFac").value,used=[...new Set(Object.values(EV).map(e=>e.facultad).filter(Boolean))].sort();
+  $("#eFac").innerHTML=`<option value="">Todas las facultades</option>`+used.map(f=>`<option${f===cur?" selected":""}>${esc(f)}</option>`).join("");
+  $("#facList").innerHTML=[...new Set(FACS.concat(used))].map(f=>`<option value="${esc(f)}">`).join("")}
+const fold=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+function renderEv(){
+  const all=Object.entries(EV).sort((a,b)=>String(a[1].inicio||"9").localeCompare(String(b[1].inicio||"9")));
+  const L=evFiltered(all);
+  $("#eCount").textContent=L.length+" de "+all.length+" eventos";
+  const dis=canWrite?"":" disabled";
+  $("#evBody").innerHTML=L.length?L.map(([id,e])=>{const n=Math.max(1,+e.dias||1),fin=okDate(e.inicio)?fmt(add(e.inicio,n-1)):"—";
+    const ch=isExt(e)?`<div class="chip" style="border-color:var(--ex)"><b>Fuera de la Universidad</b> · ${esc(e.lugar||"lugar por definir")} · sin reservas en SALA</div>`:espacios(e).map(x=>{const dd=x.dias==="todos"||!Array.isArray(x.dias)?"todos los días":"día "+x.dias.join(", ");
+      return `<div class="chip"><b>${esc(spName(x))}</b> · ${esc(x.uso)} · ${esc(dd)} · ${esc(ft(x.hi||"06:00"))} – ${esc(ft(x.hf||"19:00"))}${x.montaje?" · montaje día antes":""}</div>`}).join("");
+    return `<tr data-id="${esc(id)}" class="${e.estado==="Cancelado"?"cancel":""}">
+    <td class="nm">${esc(e.nombre)}<div class="sub" style="color:var(--dk);font-weight:700">${esc(e.facultad||"Facultad sin definir")}</div>${e.notas?`<div class="sub">${esc(e.notas)}</div>`:""}</td>
+    <td><input type="date" data-f="inicio" value="${esc(okDate(e.inicio)?e.inicio:"")}" min="2027-01-01" max="2027-12-31"${dis}></td>
+    <td><input type="number" data-f="dias" min="1" max="15" value="${n}"${dis}></td>
+    <td style="white-space:nowrap">${esc(fin)}</td>
+    <td><div class="chips">${ch||'<span class="sub">Sin espacios</span>'}</div></td>
+    <td><select data-f="estado"${dis}>${["Activo","Cancelado"].map(a=>`<option${a===(e.estado||"Activo")?" selected":""}>${a}</option>`).join("")}</select></td>
+    <td style="white-space:nowrap"><button class="btn ghost" data-a="edit"${dis}>Editar</button> <button class="btn danger" data-a="del"${dis}>Eliminar</button></td></tr>`}).join("")
+    :`<tr><td colspan="7" style="padding:20px;color:var(--mut)">${all.length?"Ningún evento coincide con la búsqueda o el mes.":"Aún no hay eventos. Use «Agregar evento»."}</td></tr>`;
+}
+$("#evBody").addEventListener("change",async e=>{
+  const t=e.target,f=t.dataset.f,id=t.closest("tr")?.dataset.id;if(!f||!id||!EV[id])return;
+  let v=t.value;if(f==="dias")v=Math.max(1,Math.min(15,parseInt(v)||1));if(f==="inicio"&&!okDate(v))return;
+  await save("eventos/"+id,{...EV[id],espacios:espacios(EV[id]),[f]:v});
+});
+$("#evBody").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-a]");if(!b)return;const id=b.closest("tr").dataset.id;
+  if(b.dataset.a==="edit")openDlg(id);
+  if(b.dataset.a==="del"){$("#cfmT").textContent=`¿Eliminar «${EV[id]?.nombre||""}» y todas sus reservas? Si solo cambia de planes, mejor marque el estado como «Cancelado».`;
+    $("#cfm").returnValue="";$("#cfm").showModal();$("#cfm").onclose=async()=>{if($("#cfm").returnValue!=="si")return;if(local){delete EV[id];keepLocal();renderAll();return}
+      if(db){try{await db.doc("eventos/"+id).delete();status("")}catch(err){status("No se pudo eliminar: "+(err.message||err.code))}}}}
+});
+
+/* Formulario de evento con espacios */
+const opts=(L,cur,lab)=>L.map(a=>`<option value="${esc(a)}"${a===cur?" selected":""}>${esc(lab?lab(a):a)}</option>`).join("");
+function spRow(x,n){
+  const all=x.dias==="todos"||!Array.isArray(x.dias);
+  return `<div class="sp" data-id="${esc(x.id)}">
+   <div class="g">
+    <label>Espacio<select data-k="espacio">${opts(ESPACIOS,x.espacio,a=>ESPLBL[a]||a)}</select></label>
+    <label class="salon"${x.espacio==="Salón"?"":" hidden"}>Nombre del salón<input data-k="salon" value="${esc(x.salon||"")}" placeholder="Ej.: 301 o Salón 301"></label>
+    <label>Uso<select data-k="uso">${opts(USOS,x.uso)}</select></label>
+    <label>Hora inicio<input type="time" data-k="hi" value="${esc(okT(x.hi)?x.hi:"06:00")}"></label>
+    <label>Hora fin<input type="time" data-k="hf" value="${esc(okT(x.hf)?x.hf:"19:00")}"></label>
+   </div>
+   <div class="days"><label><input type="checkbox" data-k="todos"${all?" checked":""}> Todos los días</label>
+    ${[...Array(n).keys()].map(i=>`<label><input type="checkbox" data-day="${i+1}"${all||x.dias.includes(i+1)?" checked":""}${all?" disabled":""}> Día ${i+1}</label>`).join("")}</div>
+   <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" data-k="montaje" style="width:auto;min-height:0"${x.montaje?" checked":""}> Montaje el día anterior</label>
+    <button type="button" class="btn danger" data-rm>Quitar espacio</button></div></div>`;
+}
+function readSp(){
+  return [...document.querySelectorAll("#spList .sp")].map(el=>{const g=k=>el.querySelector(`[data-k="${k}"]`);
+    const todos=g("todos").checked,days=[...el.querySelectorAll("[data-day]")].filter(c=>c.checked).map(c=>+c.dataset.day);
+    return{id:el.dataset.id,espacio:g("espacio").value,salon:g("salon").value.trim(),uso:g("uso").value,hi:g("hi").value||"06:00",hf:g("hf").value||"19:00",dias:todos?"todos":days,montaje:g("montaje").checked}});
+}
+const nDias=()=>Math.max(1,Math.min(15,parseInt($("#evForm").dias.value)||1));
+function drawSp(L){$("#spList").innerHTML=L.map(x=>spRow(x,nDias())).join("")||'<p class="sub" style="margin:0">Agregue al menos un espacio.</p>'}
+function openDlg(id){
+  editId=id||null;const f=$("#evForm"),e=id?EV[id]:{dias:1,modalidad:"Presencial"};
+  $("#dlgT").textContent=id?"Editar evento":"Agregar evento";
+  f.nombre.value=e.nombre||"";f.inicio.value=okDate(e.inicio)?e.inicio:"";f.dias.value=e.dias||1;f.modalidad.value=e.modalidad||"Presencial";f.notas.value=e.notas||"";f.facultad.value=e.facultad||"";f.sede.value=isExt(e)?"externa":"universidad";f.lugar.value=e.lugar||"";sedeUI();
+  drawSp(id?espacios(e):[{id:"s"+Date.now().toString(36),espacio:"Principal",uso:"Charla / evento académico",dias:"todos",hi:"06:00",hf:"19:00",montaje:true}]);
+  $("#dlg").showModal();
+}
+function sedeUI(){const ext=$("#evForm").sede.value==="externa";$("#lugarL").hidden=!ext;$("#spBox").hidden=ext;$("#extNote").hidden=!ext}
+$("#evForm").sede.addEventListener("change",sedeUI);
+$("#addEv").addEventListener("click",()=>openDlg());
+$("#addSp").addEventListener("click",()=>{const L=readSp();L.push({id:"s"+Date.now().toString(36),espacio:"Fundadores",uso:"Almuerzos",dias:"todos",hi:"12:00",hf:"14:00",montaje:false});drawSp(L)});
+$("#evForm").dias.addEventListener("change",()=>drawSp(readSp()));
+$("#spList").addEventListener("change",e=>{const t=e.target,el=t.closest(".sp");if(!el)return;
+  if(t.dataset.k==="espacio")el.querySelector(".salon").hidden=t.value!=="Salón";
+  if(t.dataset.k==="todos")el.querySelectorAll("[data-day]").forEach(c=>{c.disabled=t.checked;if(t.checked)c.checked=true});});
+$("#spList").addEventListener("click",e=>{if(e.target.closest("[data-rm]")){e.target.closest(".sp").remove()}});
+$("#evForm").addEventListener("submit",async ev=>{
+  if(ev.submitter?.value!=="ok")return;
+  const f=ev.target,d={nombre:f.nombre.value.trim(),inicio:f.inicio.value,dias:nDias(),modalidad:f.modalidad.value,notas:f.notas.value.trim(),facultad:f.facultad.value.trim(),sede:f.sede.value,lugar:f.lugar.value.trim(),espacios:readSp()};
+  if(!d.nombre||!okDate(d.inicio))return;
+  const base=editId?{...EV[editId]}:{estado:"Activo"};for(const k of["auditorio","almuerzos","espacioAlmuerzo","montaje"])delete base[k];
+  const id=editId||(d.nombre.normalize("NFD").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase().slice(0,40)+"-"+Date.now().toString(36));
+  await save("eventos/"+id,{...base,...d});
+});
+
+/* Reservas */
+let R=[];
+function fillFilters(){
+  const mo=`<option value="">Todos los meses</option>`+MES.map((m,i)=>`<option value="${String(i+1).padStart(2,"0")}">${m}</option>`).join("");
+  $("#fMes").innerHTML=mo;$("#eMes").innerHTML=mo;
+  $("#fEst").innerHTML=`<option value="">Todos los estados</option>`+ESTADOS.map(x=>`<option>${x}</option>`).join("");
+}
+function fillSpaces(){const cur=$("#fAud").value,names=[...new Set(R.map(r=>r.aud))].sort();
+  $("#fAud").innerHTML=`<option value="">Todos los espacios</option>`+names.map(a=>`<option${a===cur?" selected":""}>${esc(a)}</option>`).join("")}
+function filtered(){
+  const m=$("#fMes").value,a=$("#fAud").value,s=$("#fEst").value,q=fold($("#fTxt").value.trim()),al=$("#fAl").checked;
+  return R.filter(r=>(!m||r.fecha.slice(5,7)===m)&&(!a||r.aud===a)&&(!s||r.estado===s)&&(!q||fold(r.ev+" "+r.idSala).includes(q))&&(!al||r.alerta));
+}
+function renderRes(){
+  const L=filtered(),dis=canWrite?"":" disabled";
+  $("#resBody").innerHTML=L.length?L.map(r=>{const[bg,fg]=ECOL[r.estado]||ECOL["Por solicitar"],d=pd(r.fecha);
+    return `<tr data-k="${esc(r.key)}" class="${r.canc?"cancel":""}">
+    <td style="white-space:nowrap"><b>${d.getDate()} ${MES[d.getMonth()].slice(0,3).toLowerCase()}</b><div class="sub">${DIA[d.getDay()]}</div></td>
+    <td class="nm">${esc(r.ev)}<div class="sub">${r.dia?"Día "+r.dia:"Día anterior"}</div></td>
+    <td>${esc(r.uso)}</td><td style="white-space:nowrap">${esc(r.aud)}</td>
+    <td><input type="time" data-f="hi" value="${esc(r.hi)}"${dis}></td><td><input type="time" data-f="hf" value="${esc(r.hf)}"${dis}></td>
+    <td><select data-f="estado" style="background:${bg};color:${fg};font-weight:700"${r.canc?" disabled":dis}>${ESTADOS.map(x=>`<option${x===r.estado?" selected":""}>${x}</option>`).join("")}</select></td>
+    <td><input data-f="idSala" value="${esc(r.idSala)}" placeholder="ID" style="min-width:110px"${dis}></td>
+    <td><input type="date" data-f="sol" value="${esc(okDate(r.sol)?r.sol:"")}"${dis}></td>
+    <td><input data-f="obs" value="${esc(r.obs)}" style="min-width:200px"${dis}></td>
+    <td class="al">${esc(r.alerta)}</td></tr>`}).join("")
+    :`<tr><td colspan="11" style="padding:20px;color:var(--mut)">No hay reservas con estos filtros.</td></tr>`;
+  $("#resCount").textContent=L.length+" de "+R.length+" reservas";
+}
+["#fMes","#fAud","#fEst","#fAl"].forEach(s=>$(s).addEventListener("change",renderRes));
+$("#fTxt").addEventListener("input",renderRes);
+$("#eTxt").addEventListener("input",renderEv);$("#eMes").addEventListener("change",renderEv);$("#eFac").addEventListener("change",renderEv);
+$("#resBody").addEventListener("change",async e=>{
+  const t=e.target,f=t.dataset.f,k=t.closest("tr")?.dataset.k;if(!f||!k)return;
+  const cur={...(SEG[k]||{})};cur[f]=t.value.trim();if((SEG[k]||{})[f]===cur[f])return;
+  await save("seguimiento/"+k,cur);
+});
+function tableRows(){return[["Fecha","Día","Evento","Uso","Espacio","Hora inicio","Hora fin","Estado","ID reserva SALA","Fecha solicitud","Observaciones","Alerta"]].concat(
+  filtered().map(r=>{const d=pd(r.fecha);return[d.getDate()+"/"+(d.getMonth()+1)+"/2027",DIA[d.getDay()],r.ev,r.uso,r.aud,ft(r.hi),ft(r.hf),r.estado,r.idSala,r.sol,r.obs,r.alerta]}))}
+$("#dl").addEventListener("click",()=>{
+  const csv="﻿"+tableRows().map(x=>x.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");
+  saveFile("Reservas_Auditorios_2027.csv",new Blob([csv],{type:"text/csv;charset=utf-8"}));
+});
+$("#copy").addEventListener("click",async()=>{
+  const rows=tableRows(),txt=rows.map(x=>x.map(v=>String(v).replace(/[\t\n]/g," ")).join("\t")).join("\n");
+  try{await navigator.clipboard.writeText(txt);status("Copiado: "+(rows.length-1)+" reservas. Péguelas en Excel con Ctrl+V.")}catch{status("El navegador no permitió copiar.")}
+});
+
+
+/* Excel (.xlsx) generado en la página, sin librerías externas */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const[name,str]of files){const nb=enc.encode(name),db_=enc.encode(str),crc=crc32(db_);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,db_.length,true);h.setUint32(22,db_.length,true);h.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(h.buffer),nb,db_);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,db_.length,true);c.setUint32(24,db_.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+db_.length}
+  const cs=cen.reduce((a,x)=>a+x.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+const xe=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"");
+const col=i=>{let s="";i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+function xlsx(title,sub,head,rows,widths,types){
+  const cell=(r,c,v,st,t)=>{const ref=col(c)+r;if(v===""||v==null)return`<c r="${ref}" s="${st}"/>`;
+    if(t==="d"){const d=pd(v);return`<c r="${ref}" s="${st}"><v>${(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5}</v></c>`}
+    if(t==="n")return`<c r="${ref}" s="${st}"><v>${+v}</v></c>`;
+    return`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
+  const last=col(head.length-1),hr=4;let x=`<row r="1" ht="24" customHeight="1">${cell(1,0,title,1)}</row><row r="2">${cell(2,0,sub,5)}</row><row r="${hr}" ht="30" customHeight="1">${head.map((h,c)=>cell(hr,c,h,2)).join("")}</row>`;
+  rows.forEach((row,i)=>{const r=hr+1+i;x+=`<row r="${r}">${row.map((v,c)=>cell(r,c,v,types[c]==="d"?4:types[c]==="n"?6:3,types[c])).join("")}</row>`});
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${hr}" topLeftCell="A${hr+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${x}</sheetData><autoFilter ref="A${hr}:${last}${hr+Math.max(rows.length,1)}"/><mergeCells count="2"><mergeCell ref="A1:${last}1"/><mergeCell ref="A2:${last}2"/></mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="4"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF004848"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><i/><sz val="9"/><color rgb="FF595959"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF004848"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D0D0"/></left><right style="thin"><color rgb="FFD0D0D0"/></right><top style="thin"><color rgb="FFD0D0D0"/></top><bottom style="thin"><color rgb="FFD0D0D0"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return zip([["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Eventos 2027" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Eventos 2027'!$A$${hr}:$${last}$${hr+Math.max(rows.length,1)}</definedName></definedNames></workbook>`],
+    ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml",styles],["xl/worksheets/sheet1.xml",sheet]]);
+}
+async function saveFile(name,blob){
+  let dl=null;try{dl=(typeof claude!=="undefined"&&claude.use)?await claude.use("downloads"):null}catch{dl=null}
+  if(dl){try{await dl.save({filename:name,data:blob});status("")}catch(err){if(err&&err.code!=="declined")status("No se pudo descargar ("+(err.code||"error")+").")}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+$("#xlsEv").addEventListener("click",async()=>{
+  const all=Object.entries(EV).sort((a,b)=>String(a[1].inicio||"9").localeCompare(String(b[1].inicio||"9"))),L=evFiltered(all);
+  const rows=L.map(([id,e],i)=>{const n=Math.max(1,+e.dias||1),ok=okDate(e.inicio),fin=ok?add(e.inicio,n-1):"";
+    const sp=isExt(e)?"Fuera de la Universidad"+(e.lugar?" – "+e.lugar:""):espacios(e).map(x=>{const dd=x.dias==="todos"||!Array.isArray(x.dias)?"":" (día "+x.dias.join(", ")+")";return spName(x)+": "+x.uso+", "+ft(x.hi||"06:00")+" – "+ft(x.hf||"19:00")+dd}).join("\n");
+    return[i+1,e.nombre||"",e.facultad||"",ok?e.inicio:"",fin,n,ok?MES[pd(e.inicio).getMonth()]:"",isExt(e)?(e.lugar||"Fuera de la Universidad"):"Universidad El Bosque",sp,e.modalidad||"",e.estado||"Activo",e.notas||""]});
+  const f=[];if($("#eMes").value)f.push("Mes: "+MES[+$("#eMes").value-1]);if($("#eFac").value)f.push("Facultad: "+$("#eFac").value);if($("#eTxt").value.trim())f.push("Búsqueda: "+$("#eTxt").value.trim());
+  const t=new Date(),hoy=t.getDate()+"/"+(t.getMonth()+1)+"/"+t.getFullYear();
+  const blob=xlsx("Eventos 2027 – Línea de Eventos y Congresos","División de Educación Continuada · Universidad El Bosque · "+L.length+" eventos · Generado el "+hoy+(f.length?" · "+f.join(" · "):""),
+    ["N°","Evento","Facultad","Fecha de inicio","Fecha de finalización","Días","Mes","Sede","Espacios y horarios","Modalidad","Estado","Notas"],rows,[5,46,24,13,13,6,12,22,48,12,11,40],["n","s","s","d","d","n","s","s","s","s","s","s"]);
+  await saveFile("Eventos_2027"+($("#eMes").value?"_"+MES[+$("#eMes").value-1]:"")+".xlsx",blob);
+});
+/* Datos */
+async function save(path,data){
+  if(local){const[c,id]=path.split("/");(c==="eventos"?EV:SEG)[id]=data;renderAll();if(!keepLocal())status("Este navegador no permite guardar: los cambios se perderán al cerrar.");return}
+  if(!db){status("Sin conexión a la base de datos: el cambio no se guardó.");return}
+  try{await db.doc(path).set(JSON.parse(JSON.stringify(data)));status("")}
+  catch(err){if(err&&err.code==="invalid_argument"){canWrite=false;renderAll();status("Usted puede ver este sistema, pero no editarlo.")}else status("No se pudo guardar: "+(err&&err.message||"error"))}
+}
+function renderAll(){R=reservas();renderKpis(R);renderCal(R);fillFac();renderEv();fillSpaces();renderRes()}
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;
+  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  for(const v of["cal","ev","res"])$("#v-"+v).hidden=v!==b.dataset.v;tip.style.display="none"});
+fillFilters();renderAll();
+(async()=>{
+  try{db=(typeof claude!=="undefined"&&claude.use)?await claude.use("db"):null}catch{db=null}
+  if(!db){local=true;loadLocal();renderAll();$("#dl").hidden=false;status("Modo local: los cambios se guardan solo en este computador y en este navegador.");return}
+  try{const dlc=await claude.use("downloads");if(dlc)$("#dl").hidden=false}catch{}
+  try{const u=await claude.use("user");const c=u&&u.can?await u.can("data.write"):null;if(c===false){canWrite=false;renderAll()}}catch{}
+  let got=0;const timer=setTimeout(()=>{if(got<2)status("Los datos están tardando en llegar…")},10000);
+  const done=snap=>{if(!snap.metadata.fromCache){got++;if(got>=2){clearTimeout(timer);status("")}}};
+  db.collection("eventos").onSnapshot(s=>{EV={};s.docs.forEach(d=>EV[d.id]=d.data());renderAll();done(s);if(!s.size&&!s.metadata.fromCache)status("Aún no hay eventos guardados.")},e=>status("Error al leer eventos: "+e.code));
+  db.collection("seguimiento").onSnapshot(s=>{SEG={};s.docs.forEach(d=>SEG[d.id]=d.data());renderAll();done(s)},e=>status("Error al leer reservas: "+e.code));
+})();
+}
+</script>
+</body>
+</html>
