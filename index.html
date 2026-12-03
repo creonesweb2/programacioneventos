@@ -12,7 +12,7 @@
    PICTURE: el calendario 2027 completo, con los días pintados por uso.
    COLOUR and TYPE: verde Universidad El Bosque #004848 dominante, lima #81BB26 de acento, azul para eventos, rojo para festivos; Montserrat.
    LAYOUT: encabezado con cifras, pestañas, calendario de 12 meses; eventos y reservas como tablas editables. */
-:root{color-scheme:light dark;--bg:light-dark(#f6f8f6,#0f1a1a);--card:light-dark(#fff,#162525);--ink:light-dark(#14262a,#e6eeee);--mut:light-dark(#5b6b6d,#9fb2b2);--line:light-dark(#dfe6e4,#2a3b3b);--dk:#004848;--lime:#81BB26;--ev:#1f5fbf;--mo:light-dark(#bdd7ee,#36577a);--moInk:light-dark(#1f3864,#e3eefb);--fe:#c00000;--ex:#81BB26;--warn:light-dark(#fde9e7,#4a2020)}
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f6,#0f1a1a);--card:light-dark(#fff,#162525);--ink:light-dark(#14262a,#e6eeee);--mut:light-dark(#5b6b6d,#9fb2b2);--line:light-dark(#dfe6e4,#2a3b3b);--dk:#004848;--lime:#81BB26;--ev:#1f5fbf;--mo:light-dark(#bdd7ee,#36577a);--moInk:light-dark(#1f3864,#e3eefb);--fe:#c00000;--ex:#8e6bbf;--au:#2e8b57;--warn:light-dark(#fde9e7,#4a2020)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
@@ -71,7 +71,9 @@ nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 .d.ev{background:var(--ev);color:#fff;font-weight:700;cursor:pointer}
 .d.mo{background:var(--mo);color:var(--moInk);font-weight:700;cursor:pointer}
 .d.fe{background:var(--fe);color:#fff;font-weight:700;cursor:pointer}
-.d.ex{background:var(--ex);color:#10301a;font-weight:700;cursor:pointer}
+.d.ex{background:var(--ex);color:#fff;font-weight:700;cursor:pointer}
+.d.au{background:var(--au);color:#fff;font-weight:700;cursor:pointer}
+.d.ev.au2{background:linear-gradient(135deg,var(--ev) 50%,var(--au) 50%)}
 .d.cx{outline:3px solid #ff9f1a;outline-offset:-3px}
 .d.sel{box-shadow:0 0 0 2px var(--ink)}
 #tip{position:fixed;z-index:50;pointer-events:none;background:#0d2a2a;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;max-width:340px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:none}
@@ -85,13 +87,15 @@ nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
   <div class="legend">
     <span><i style="background:var(--ev)"></i>Día de evento</span>
     <span><i style="background:var(--mo)"></i>Montaje de stands</span>
+    <span><i style="background:var(--au)"></i>Programado por Aulas (clausuras y programas)</span>
+    <span><i style="background:linear-gradient(135deg,var(--ev) 50%,var(--au) 50%)"></i>Evento y Aulas el mismo día</span>
     <span><i style="background:var(--ex)"></i>Evento fuera de la Universidad</span>
     <span><i style="background:var(--fe)"></i>Festivo</span>
     <span><i style="outline:3px solid #ff9f1a;outline-offset:-3px"></i>Cruce de espacio y horario</span>
-    <span>Pase el cursor o toque un día para ver espacio, uso y evento.</span>
+    <span>Pase el cursor o toque un día para ver espacio, uso y evento, y para editarlo.</span>
   </div>
   <div class="year" id="year"></div>
-  <div id="detail"><h2>Seleccione un día</h2><p style="margin:6px 0 0;color:var(--mut)">Toque un día marcado para ver qué hay reservado en cada auditorio.</p></div>
+  <div id="detail"><h2>Seleccione un día</h2><p style="margin:6px 0 0;color:var(--mut)">Toque un día marcado para ver qué hay reservado y editar el evento o la programación de Aulas.</p></div>
   <div id="tip" role="tooltip"></div>
 </section>
 
@@ -129,6 +133,8 @@ dialog label{display:grid;gap:4px;font-size:13px;font-weight:600}
 <section class="band" id="v-ev" hidden>
   <div class="bar">
     <button class="btn" id="addEv">+ Agregar evento</button>
+    <button class="btn" id="addAu" style="background:var(--au)">+ Programación de Aulas</button>
+    <select id="eTipo" aria-label="Tipo"><option value="">Eventos y Aulas</option><option value="evento">Solo eventos de la Línea</option><option value="aulas">Solo programado por Aulas</option></select>
     <input id="eTxt" placeholder="Buscar evento" aria-label="Buscar evento">
     <select id="eMes" aria-label="Mes"></select>
     <select id="eFac" aria-label="Facultad"></select>
@@ -178,14 +184,15 @@ dialog form{max-height:88vh;overflow:auto}
 <dialog id="dlg">
   <form id="evForm" method="dialog">
     <h2 id="dlgT" style="font-size:20px">Agregar evento</h2>
-    <label>Nombre del evento<input name="nombre" required></label>
+    <label>Tipo<select name="tipo"><option value="evento">Evento de la Línea de Eventos y Congresos</option><option value="aulas">Programado por Aulas (clausura, programa académico)</option></select></label>
+    <label>Nombre<input name="nombre" required></label>
     <label>Facultad o dependencia<input name="facultad" list="facList" placeholder="Escriba o elija de la lista"></label>
     <datalist id="facList"></datalist>
     <div class="row2">
       <label>Fecha de inicio<input name="inicio" type="date" required></label>
       <label>Días de duración<input name="dias" type="number" min="1" max="15" value="1" required></label>
     </div>
-    <div class="row2">
+    <div class="row2" id="sedeRow">
       <label>Sede<select name="sede"><option value="universidad">Universidad El Bosque</option><option value="externa">Fuera de la Universidad</option></select></label>
       <label id="lugarL" hidden>Ciudad y lugar<input name="lugar" placeholder="Ej.: Barranquilla – Hotel Country"></label>
     </div>
@@ -206,6 +213,11 @@ dialog form{max-height:88vh;overflow:auto}
   </form>
 </dialog>
 
+<dialog id="dayDlg" aria-label="Detalle del día"><div style="padding:20px;display:grid;gap:10px">
+  <div id="dayBody"></div>
+  <div style="display:flex;justify-content:flex-end"><button class="btn ghost" type="button" id="dayClose">Cerrar</button></div>
+</div></dialog>
+
 <dialog id="cfm"><form method="dialog" style="padding:20px;display:grid;gap:14px">
   <p id="cfmT" style="margin:0"></p>
   <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" value="no">No</button><button class="btn" value="si" style="background:var(--fe)">Sí, eliminar</button></div>
@@ -217,7 +229,7 @@ const MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Se
 const DIA=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
 const ESPACIOS=["Principal","Central","Fundadores","Auditorio HUB","Cocreación HUB","Sala VIP (piso 6)","Plazoleta","Salón"];
 const ESPLBL={"Principal":"Auditorio Principal","Central":"Auditorio Central","Fundadores":"Auditorio Fundadores (piso 7)","Plazoleta":"Plazoleta de la Universidad","Salón":"Salón (escribir nombre)"};
-const USOS=["Charla / evento académico","Muestra comercial","Almuerzos","Refrigerio","Sesión simultánea","Otro"];
+const USOS=["Charla / evento académico","Clausura / grado","Clase / programa académico","Muestra comercial","Almuerzos","Refrigerio","Sesión simultánea","Otro"];
 const ESTADOS=["Por solicitar","Solicitada","Confirmada","Rechazada","Cancelada"];
 const ECOL={"Por solicitar":["#eeeeee","#333"],"Solicitada":["#ddebf7","#1f3864"],"Confirmada":["#d9ead3","#274e13"],"Rechazada":["#f4cccc","#7f0000"],"Cancelada":["#e7e6e6","#555"]};
 const FEST={"2027-01-01":"Año Nuevo","2027-01-11":"Reyes Magos","2027-03-22":"San José","2027-03-25":"Jueves Santo","2027-03-26":"Viernes Santo","2027-05-01":"Día del Trabajo","2027-05-10":"Ascensión del Señor","2027-05-31":"Corpus Christi","2027-06-07":"Sagrado Corazón","2027-07-05":"San Pedro y San Pablo","2027-07-20":"Independencia de Colombia","2027-08-07":"Batalla de Boyacá","2027-08-16":"Asunción de la Virgen","2027-10-18":"Día de la Raza","2027-11-01":"Todos los Santos","2027-11-15":"Independencia de Cartagena","2027-12-08":"Inmaculada Concepción","2027-12-25":"Navidad"};
@@ -251,6 +263,12 @@ const SEED={"resistencia-antimicrobiana":{facultad:"Vicerrectoría de Investigac
 "ortopedia":{facultad:"Medicina",nombre:"Congreso de Ortopedia",inicio:"2027-11-12",dias:1,auditorio:"Principal",almuerzos:true,notas:"Rango del 12 al 21 de noviembre: ajustar inicio y días según los días presenciales."},
 "medicina-interna-los-cobos":{facultad:"Medicina",nombre:"Congreso Medicina Interna – Los Cobos",inicio:"2027-11-25",dias:3,auditorio:"Principal",almuerzos:true,notas:"Confirmar si se realiza en la Universidad o en Los Cobos Medical Center."}};
 
+/* ===== CONEXIÓN A SUPABASE =====
+   Pegue aquí la URL del proyecto y la clave pública (anon / publishable).
+   Supabase → Project Settings → API. Si quedan vacías, la página funciona en modo local. */
+const SUPABASE_URL="https://wcvrfekjnnuczyirmill.supabase.co";
+const SUPABASE_KEY="sb_publishable_R3keErydJZ3xj_RhW7rOnw_dNW4xQmU";
+let sb=null;
 let db=null,local=false,canWrite=true,EV={},SEG={},sel=null,editId=null;
 const LK="auditorios2027_v1";
 const status=t=>{$("#status").textContent=t||""};
@@ -265,7 +283,8 @@ function espacios(e){
   if(e.almuerzos){const a=ESPACIOS.includes(e.espacioAlmuerzo)?e.espacioAlmuerzo:"Fundadores";if(a!==L[0].espacio)L.push({id:"alm",espacio:a,uso:"Almuerzos",dias:"todos",hi:"06:00",hf:"19:00",montaje:false})}
   return L;
 }
-const isExt=e=>e&&e.sede==="externa";
+const isAu=e=>e&&e.tipo==="aulas";
+const isExt=e=>e&&!isAu(e)&&e.sede==="externa";
 const mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
 
 /* Reservas generadas */
@@ -278,7 +297,7 @@ function reservas(){
       const name=spName(x),hi0=okT(x.hi)?x.hi:"06:00",hf0=okT(x.hf)?x.hf:"19:00";
       const days=x.dias==="todos"||!Array.isArray(x.dias)?[...Array(n).keys()].map(i=>i+1):x.dias.filter(d=>d>=1&&d<=n);
       const push=(i,fecha,uso)=>{const key=id+"__"+x.id+"__"+i,s=SEG[key]||{};
-        out.push({key,evId:id,ev:e.nombre||"(sin nombre)",fecha,uso,aud:name,hi:okT(s.hi)?s.hi:hi0,hf:okT(s.hf)?s.hf:hf0,estado:canc?"Cancelada":(s.estado||"Por solicitar"),idSala:s.idSala||"",sol:s.sol||"",obs:s.obs||"",dia:i,canc})};
+        out.push({key,evId:id,ev:e.nombre||"(sin nombre)",au:isAu(e),fecha,uso,aud:name,hi:okT(s.hi)?s.hi:hi0,hf:okT(s.hf)?s.hf:hf0,estado:canc?"Cancelada":(s.estado||(isAu(e)?"Confirmada":"Por solicitar")),idSala:s.idSala||"",sol:s.sol||"",obs:s.obs||"",dia:i,canc})};
       if(x.montaje&&days.length)push(0,add(e.inicio,days[0]-2),"Montaje");
       for(const i of days)push(i,add(e.inicio,i-1),x.uso||"Charla / evento académico");
     }
@@ -287,21 +306,21 @@ function reservas(){
   const act=r=>!r.canc&&r.estado!=="Cancelada"&&r.estado!=="Rechazada",g={};
   for(const r of out){r.act=act(r);if(r.act)(g[r.fecha+"|"+r.aud.toLowerCase()]=g[r.fecha+"|"+r.aud.toLowerCase()]||[]).push(r)}
   for(const L of Object.values(g))for(const r of L)r.cx=L.some(o=>o!==r&&mins(o.hi)<mins(r.hf)&&mins(r.hi)<mins(o.hf));
-  for(const r of out){const d=pd(r.fecha);r.alerta=r.cx?"Cruce de espacio":FEST[r.fecha]?"Festivo: "+FEST[r.fecha]:d.getDay()===0?"Domingo":mins(r.hf)<=mins(r.hi)?"Horario inválido":(r.estado==="Confirmada"&&!r.idSala)?"Falta ID SALA":""}
+  for(const r of out){const d=pd(r.fecha);r.alerta=r.cx?"Cruce de espacio":FEST[r.fecha]?"Festivo: "+FEST[r.fecha]:d.getDay()===0?"Domingo":mins(r.hf)<=mins(r.hi)?"Horario inválido":(r.estado==="Confirmada"&&!r.idSala&&!r.au)?"Falta ID SALA":""}
   return out;
 }
 
 function renderKpis(R){
-  const evs=Object.values(EV).filter(e=>e.estado!=="Cancelado").length,act=R.filter(r=>r.act);
-  const k=[[evs,"eventos activos"],[act.length,"reservas"],[act.filter(r=>r.estado==="Confirmada").length,"confirmadas"],[act.filter(r=>r.estado==="Por solicitar").length,"por solicitar"],[R.filter(r=>r.alerta).length,"alertas"]];
-  $("#kpis").innerHTML=k.map((x,i)=>`<div class="kpi${i===4&&x[0]?" alert":""}"><b>${x[0]}</b><small>${x[1]}</small></div>`).join("");
+  const vivos=Object.values(EV).filter(e=>e.estado!=="Cancelado"),evs=vivos.filter(e=>!isAu(e)).length,act=R.filter(r=>r.act);
+  const k=[[evs,"eventos activos"],[vivos.length-evs,"de Aulas"],[act.length,"reservas"],[act.filter(r=>r.estado==="Confirmada").length,"confirmadas"],[act.filter(r=>r.estado==="Por solicitar").length,"por solicitar"],[R.filter(r=>r.alerta).length,"alertas"]];
+  $("#kpis").innerHTML=k.map((x,i)=>`<div class="kpi${i===5&&x[0]?" alert":""}"><b>${x[0]}</b><small>${x[1]}</small></div>`).join("");
 }
 
 /* Calendario */
 let byDay={},extDay={};
 function renderCal(R){
   byDay={};for(const r of R)if(r.act)(byDay[r.fecha]=byDay[r.fecha]||[]).push(r);
-  extDay={};for(const e of Object.values(EV))if(isExt(e)&&e.estado!=="Cancelado"&&okDate(e.inicio)){const n=Math.max(1,Math.min(15,+e.dias||1));for(let i=0;i<n;i++)(extDay[add(e.inicio,i)]=extDay[add(e.inicio,i)]||[]).push(e)}
+  extDay={};for(const[id,e]of Object.entries(EV))if(isExt(e)&&e.estado!=="Cancelado"&&okDate(e.inicio)){const n=Math.max(1,Math.min(15,+e.dias||1));for(let i=0;i<n;i++)(extDay[add(e.inicio,i)]=extDay[add(e.inicio,i)]||[]).push({...e,_id:id})}
   let h="";
   for(let m=0;m<12;m++){
     const off=(new Date(2027,m,1).getDay()+6)%7,days=new Date(2027,m+1,0).getDate();
@@ -310,7 +329,8 @@ function renderCal(R){
     for(let d=1;d<=days;d++){
       const s=ds(new Date(2027,m,d)),L=byDay[s]||[];
       let c="d"+(new Date(2027,m,d).getDay()===0?" sun":"");
-      if(FEST[s])c+=" fe";else if(L.some(r=>r.uso!=="Montaje"))c+=" ev";else if(extDay[s])c+=" ex";else if(L.length)c+=" mo";
+      if(FEST[s])c+=" fe";else{const evd=L.some(r=>!r.au&&r.uso!=="Montaje"),aud=L.some(r=>r.au);
+        if(evd)c+=" ev"+(aud?" au2":"");else if(aud)c+=" au";else if(extDay[s])c+=" ex";else if(L.length)c+=" mo"}
       if(L.some(r=>r.cx))c+=" cx";if(sel===s)c+=" sel";
       h+=`<button class="${c}" data-d="${s}" aria-label="${d} de ${MES[m]}">${d}</button>`;
     }
@@ -322,24 +342,39 @@ function lines(s){
   const L=(byDay[s]||[]).slice().sort((a,b)=>a.hi.localeCompare(b.hi)||a.aud.localeCompare(b.aud)),out=[];
   if(FEST[s])out.push(["Festivo",FEST[s]]);
   for(const e of extDay[s]||[])out.push(["Fuera de la Universidad"+(e.lugar?" · "+e.lugar:""),e.nombre||"(sin nombre)"]);
-  for(const r of L)out.push([r.aud+" · "+r.uso+" ("+ft(r.hi)+" – "+ft(r.hf)+")",r.ev+(r.idSala?" · ID "+r.idSala:"")+(r.cx?" — ¡cruce!":"")]);
+  for(const r of L)out.push([(r.au?"Aulas · ":"")+r.aud+" · "+r.uso+" ("+ft(r.hi)+" – "+ft(r.hf)+")",r.ev+(r.idSala?" · ID "+r.idSala:"")+(r.cx?" — ¡cruce!":"")]);
   return out;
 }
 function title(s){const d=pd(s);return DIA[d.getDay()]+" "+d.getDate()+" de "+MES[d.getMonth()].toLowerCase()}
-function renderDetail(s){const l=lines(s);
-  $("#detail").innerHTML=`<h2>${esc(title(s))}</h2>`+(l.length?`<ul>${l.map(x=>`<li><b>${esc(x[0])}:</b> ${esc(x[1])}</li>`).join("")}</ul>`:`<p style="margin:6px 0 0;color:var(--mut)">Todos los espacios libres.</p>`)}
+function renderDetail(s){$("#detail").innerHTML=detailHtml(s);if($("#dayDlg").open)$("#dayBody").innerHTML=detailHtml(s)}
+function detailHtml(s){const l=lines(s);
+  const ids=[...new Set((byDay[s]||[]).map(r=>r.evId).concat((extDay[s]||[]).map(e=>e._id)))].filter(id=>EV[id]);
+  const dis=canWrite?"":" disabled";
+  return `<h2>${esc(title(s))}</h2>`+(l.length?`<ul>${l.map(x=>`<li><b>${esc(x[0])}:</b> ${esc(x[1])}</li>`).join("")}</ul>`:`<p style="margin:6px 0 0;color:var(--mut)">Todos los espacios libres.</p>`)
+   +(ids.length?`<div style="display:grid;gap:8px;margin-top:14px">${ids.map(id=>`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><span style="font-weight:600">${isAu(EV[id])?'<span class="pill" style="background:var(--au);color:#fff;margin-right:6px">Aulas</span>':""}${esc(EV[id].nombre)}</span><span style="display:flex;gap:8px"><button class="btn" data-edit="${esc(id)}"${dis}${isAu(EV[id])?' style="background:var(--au)"':""}>${isAu(EV[id])?"Editar programación":"Editar evento"}</button><button class="btn ghost" data-ver="${esc(id)}">Ver en Eventos</button></span></div>`).join("")}</div>`:"")}
+function onDetailClick(e){
+  const ed=e.target.closest("[data-edit]"),ve=e.target.closest("[data-ver]");
+  if((ed||ve)&&$("#dayDlg").open)$("#dayDlg").close();
+  if(ed&&EV[ed.dataset.edit])openDlg(ed.dataset.edit);
+  if(ve&&EV[ve.dataset.ver]){$("#eTxt").value=EV[ve.dataset.ver].nombre||"";$("#eMes").value="";$("#eFac").value="";$("#eTipo").value="";
+    document.querySelector('.tabs button[data-v="ev"]').click();renderEv();window.scrollTo({top:0,behavior:"smooth"})}
+}
+$("#detail").addEventListener("click",onDetailClick);$("#dayBody").addEventListener("click",onDetailClick);
+$("#dayClose").addEventListener("click",()=>$("#dayDlg").close());
+$("#dayDlg").addEventListener("click",e=>{if(e.target===$("#dayDlg"))$("#dayDlg").close()});
 const tip=$("#tip");
 $("#year").addEventListener("mouseover",e=>{const b=e.target.closest(".d");const l=b?lines(b.dataset.d):[];if(!l.length){tip.style.display="none";return}
-  tip.innerHTML=`<b>${esc(title(b.dataset.d))}</b>`+l.map(x=>`<div>${esc(x[0])}: ${esc(x[1])}</div>`).join("");tip.style.display="block"});
+  tip.innerHTML=`<b>${esc(title(b.dataset.d))}</b>`+l.map(x=>`<div>${esc(x[0])}: ${esc(x[1])}</div>`).join("")+`<div style="margin-top:8px;color:#cfe3df;font-style:italic">Haga clic en el día para editar.</div>`;tip.style.display="block"});
 $("#year").addEventListener("mousemove",e=>{const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-w-8))+"px";tip.style.top=(e.clientY+h+20>innerHeight?e.clientY-h-10:e.clientY+16)+"px"});
 $("#year").addEventListener("mouseleave",()=>tip.style.display="none");
-$("#year").addEventListener("click",e=>{const b=e.target.closest(".d");if(!b)return;sel=b.dataset.d;document.querySelectorAll(".d.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");renderDetail(sel)});
+$("#year").addEventListener("click",e=>{const b=e.target.closest(".d");if(!b)return;sel=b.dataset.d;document.querySelectorAll(".d.sel").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");tip.style.display="none";renderDetail(sel);
+  if(lines(sel).length){$("#dayBody").innerHTML=detailHtml(sel);$("#dayDlg").showModal()}});
 
 /* Eventos */
 const FACS=["Medicina","Odontología","Enfermería","Psicología","Ingeniería","Ciencias","Educación","Ciencias Económicas y Administrativas","Creación y Comunicación","Ciencias Jurídicas y Políticas","Departamento de Bioética","Vicerrectoría de Investigaciones","Biblioteca"];
 function evFiltered(all){
-  const q=fold($("#eTxt").value.trim()),m=$("#eMes").value,fa=$("#eFac").value;
-  return all.filter(([id,e])=>{const n=Math.max(1,+e.dias||1);return(!q||fold(e.nombre+" "+(e.facultad||"")).includes(q))&&(!fa||(e.facultad||"")===fa)&&(!m||(okDate(e.inicio)&&(e.inicio.slice(5,7)===m||add(e.inicio,n-1).slice(5,7)===m)))});
+  const q=fold($("#eTxt").value.trim()),m=$("#eMes").value,fa=$("#eFac").value,tp=$("#eTipo").value;
+  return all.filter(([id,e])=>{const n=Math.max(1,+e.dias||1);return(!tp||(tp==="aulas")===isAu(e))&&(!q||fold(e.nombre+" "+(e.facultad||"")).includes(q))&&(!fa||(e.facultad||"")===fa)&&(!m||(okDate(e.inicio)&&(e.inicio.slice(5,7)===m||add(e.inicio,n-1).slice(5,7)===m)))});
 }
 function fillFac(){const cur=$("#eFac").value,used=[...new Set(Object.values(EV).map(e=>e.facultad).filter(Boolean))].sort();
   $("#eFac").innerHTML=`<option value="">Todas las facultades</option>`+used.map(f=>`<option${f===cur?" selected":""}>${esc(f)}</option>`).join("");
@@ -348,20 +383,20 @@ const fold=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""
 function renderEv(){
   const all=Object.entries(EV).sort((a,b)=>String(a[1].inicio||"9").localeCompare(String(b[1].inicio||"9")));
   const L=evFiltered(all);
-  $("#eCount").textContent=L.length+" de "+all.length+" eventos";
+  $("#eCount").textContent=L.length+" de "+all.length+" registros";
   const dis=canWrite?"":" disabled";
   $("#evBody").innerHTML=L.length?L.map(([id,e])=>{const n=Math.max(1,+e.dias||1),fin=okDate(e.inicio)?fmt(add(e.inicio,n-1)):"—";
     const ch=isExt(e)?`<div class="chip" style="border-color:var(--ex)"><b>Fuera de la Universidad</b> · ${esc(e.lugar||"lugar por definir")} · sin reservas en SALA</div>`:espacios(e).map(x=>{const dd=x.dias==="todos"||!Array.isArray(x.dias)?"todos los días":"día "+x.dias.join(", ");
       return `<div class="chip"><b>${esc(spName(x))}</b> · ${esc(x.uso)} · ${esc(dd)} · ${esc(ft(x.hi||"06:00"))} – ${esc(ft(x.hf||"19:00"))}${x.montaje?" · montaje día antes":""}</div>`}).join("");
     return `<tr data-id="${esc(id)}" class="${e.estado==="Cancelado"?"cancel":""}">
-    <td class="nm">${esc(e.nombre)}<div class="sub" style="color:var(--dk);font-weight:700">${esc(e.facultad||"Facultad sin definir")}</div>${e.notas?`<div class="sub">${esc(e.notas)}</div>`:""}</td>
+    <td class="nm">${isAu(e)?'<span class="pill" style="background:var(--au);color:#fff;margin-right:6px">Aulas</span>':""}${esc(e.nombre)}<div class="sub" style="color:var(--dk);font-weight:700">${esc(e.facultad||"Facultad sin definir")}</div>${e.notas?`<div class="sub">${esc(e.notas)}</div>`:""}</td>
     <td><input type="date" data-f="inicio" value="${esc(okDate(e.inicio)?e.inicio:"")}" min="2027-01-01" max="2027-12-31"${dis}></td>
     <td><input type="number" data-f="dias" min="1" max="15" value="${n}"${dis}></td>
     <td style="white-space:nowrap">${esc(fin)}</td>
     <td><div class="chips">${ch||'<span class="sub">Sin espacios</span>'}</div></td>
     <td><select data-f="estado"${dis}>${["Activo","Cancelado"].map(a=>`<option${a===(e.estado||"Activo")?" selected":""}>${a}</option>`).join("")}</select></td>
     <td style="white-space:nowrap"><button class="btn ghost" data-a="edit"${dis}>Editar</button> <button class="btn danger" data-a="del"${dis}>Eliminar</button></td></tr>`}).join("")
-    :`<tr><td colspan="7" style="padding:20px;color:var(--mut)">${all.length?"Ningún evento coincide con la búsqueda o el mes.":"Aún no hay eventos. Use «Agregar evento»."}</td></tr>`;
+    :`<tr><td colspan="7" style="padding:20px;color:var(--mut)">${all.length?"Ningún evento coincide con la búsqueda o el mes.":"Aún no hay registros. Use «Agregar evento» o «Programación de Aulas»."}</td></tr>`;
 }
 $("#evBody").addEventListener("change",async e=>{
   const t=e.target,f=t.dataset.f,id=t.closest("tr")?.dataset.id;if(!f||!id||!EV[id])return;
@@ -373,6 +408,7 @@ $("#evBody").addEventListener("click",e=>{
   if(b.dataset.a==="edit")openDlg(id);
   if(b.dataset.a==="del"){$("#cfmT").textContent=`¿Eliminar «${EV[id]?.nombre||""}» y todas sus reservas? Si solo cambia de planes, mejor marque el estado como «Cancelado».`;
     $("#cfm").returnValue="";$("#cfm").showModal();$("#cfm").onclose=async()=>{if($("#cfm").returnValue!=="si")return;if(local){delete EV[id];keepLocal();renderAll();return}
+      if(sb){const{error}=await sb.from("eventos").delete().eq("id",id);if(error){status("No se pudo eliminar: "+error.message);return}delete EV[id];renderAll();status("");return}
       if(db){try{await db.doc("eventos/"+id).delete();status("")}catch(err){status("No se pudo eliminar: "+(err.message||err.code))}}}}
 });
 
@@ -401,15 +437,19 @@ function readSp(){
 }
 const nDias=()=>Math.max(1,Math.min(15,parseInt($("#evForm").dias.value)||1));
 function drawSp(L){$("#spList").innerHTML=L.map(x=>spRow(x,nDias())).join("")||'<p class="sub" style="margin:0">Agregue al menos un espacio.</p>'}
-function openDlg(id){
-  editId=id||null;const f=$("#evForm"),e=id?EV[id]:{dias:1,modalidad:"Presencial"};
-  $("#dlgT").textContent=id?"Editar evento":"Agregar evento";
+function openDlg(id,tipo){
+  editId=id||null;const f=$("#evForm"),e=id?EV[id]:{dias:1,modalidad:"Presencial",tipo:tipo||"evento"};
+  const au=isAu(e);f.tipo.value=au?"aulas":"evento";
+  $("#dlgT").textContent=(id?"Editar ":"Agregar ")+(au?"programación de Aulas":"evento");
   f.nombre.value=e.nombre||"";f.inicio.value=okDate(e.inicio)?e.inicio:"";f.dias.value=e.dias||1;f.modalidad.value=e.modalidad||"Presencial";f.notas.value=e.notas||"";f.facultad.value=e.facultad||"";f.sede.value=isExt(e)?"externa":"universidad";f.lugar.value=e.lugar||"";sedeUI();
-  drawSp(id?espacios(e):[{id:"s"+Date.now().toString(36),espacio:"Principal",uso:"Charla / evento académico",dias:"todos",hi:"06:00",hf:"19:00",montaje:true}]);
+  drawSp(id?espacios(e):[au?{id:"s"+Date.now().toString(36),espacio:"Principal",uso:"Clausura / grado",dias:"todos",hi:"08:00",hf:"12:00",montaje:false}:{id:"s"+Date.now().toString(36),espacio:"Principal",uso:"Charla / evento académico",dias:"todos",hi:"06:00",hf:"19:00",montaje:true}]);
   $("#dlg").showModal();
 }
-function sedeUI(){const ext=$("#evForm").sede.value==="externa";$("#lugarL").hidden=!ext;$("#spBox").hidden=ext;$("#extNote").hidden=!ext}
-$("#evForm").sede.addEventListener("change",sedeUI);
+function sedeUI(){const f=$("#evForm"),au=f.tipo.value==="aulas";$("#sedeRow").hidden=au;if(au)f.sede.value="universidad";
+  if(!editId)$("#dlgT").textContent="Agregar "+(au?"programación de Aulas":"evento");
+  const ext=f.sede.value==="externa";$("#lugarL").hidden=!ext;$("#spBox").hidden=ext;$("#extNote").hidden=!ext}
+$("#evForm").sede.addEventListener("change",sedeUI);$("#evForm").tipo.addEventListener("change",sedeUI);
+$("#addAu").addEventListener("click",()=>openDlg(null,"aulas"));
 $("#addEv").addEventListener("click",()=>openDlg());
 $("#addSp").addEventListener("click",()=>{const L=readSp();L.push({id:"s"+Date.now().toString(36),espacio:"Fundadores",uso:"Almuerzos",dias:"todos",hi:"12:00",hf:"14:00",montaje:false});drawSp(L)});
 $("#evForm").dias.addEventListener("change",()=>drawSp(readSp()));
@@ -419,7 +459,7 @@ $("#spList").addEventListener("change",e=>{const t=e.target,el=t.closest(".sp");
 $("#spList").addEventListener("click",e=>{if(e.target.closest("[data-rm]")){e.target.closest(".sp").remove()}});
 $("#evForm").addEventListener("submit",async ev=>{
   if(ev.submitter?.value!=="ok")return;
-  const f=ev.target,d={nombre:f.nombre.value.trim(),inicio:f.inicio.value,dias:nDias(),modalidad:f.modalidad.value,notas:f.notas.value.trim(),facultad:f.facultad.value.trim(),sede:f.sede.value,lugar:f.lugar.value.trim(),espacios:readSp()};
+  const f=ev.target,d={tipo:f.tipo.value,nombre:f.nombre.value.trim(),inicio:f.inicio.value,dias:nDias(),modalidad:f.modalidad.value,notas:f.notas.value.trim(),facultad:f.facultad.value.trim(),sede:f.sede.value,lugar:f.lugar.value.trim(),espacios:readSp()};
   if(!d.nombre||!okDate(d.inicio))return;
   const base=editId?{...EV[editId]}:{estado:"Activo"};for(const k of["auditorio","almuerzos","espacioAlmuerzo","montaje"])delete base[k];
   const id=editId||(d.nombre.normalize("NFD").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase().slice(0,40)+"-"+Date.now().toString(36));
@@ -457,7 +497,7 @@ function renderRes(){
 }
 ["#fMes","#fAud","#fEst","#fAl"].forEach(s=>$(s).addEventListener("change",renderRes));
 $("#fTxt").addEventListener("input",renderRes);
-$("#eTxt").addEventListener("input",renderEv);$("#eMes").addEventListener("change",renderEv);$("#eFac").addEventListener("change",renderEv);
+$("#eTxt").addEventListener("input",renderEv);$("#eMes").addEventListener("change",renderEv);$("#eFac").addEventListener("change",renderEv);$("#eTipo").addEventListener("change",renderEv);
 $("#resBody").addEventListener("change",async e=>{
   const t=e.target,f=t.dataset.f,k=t.closest("tr")?.dataset.k;if(!f||!k)return;
   const cur={...(SEG[k]||{})};cur[f]=t.value.trim();if((SEG[k]||{})[f]===cur[f])return;
@@ -512,16 +552,19 @@ $("#xlsEv").addEventListener("click",async()=>{
   const all=Object.entries(EV).sort((a,b)=>String(a[1].inicio||"9").localeCompare(String(b[1].inicio||"9"))),L=evFiltered(all);
   const rows=L.map(([id,e],i)=>{const n=Math.max(1,+e.dias||1),ok=okDate(e.inicio),fin=ok?add(e.inicio,n-1):"";
     const sp=isExt(e)?"Fuera de la Universidad"+(e.lugar?" – "+e.lugar:""):espacios(e).map(x=>{const dd=x.dias==="todos"||!Array.isArray(x.dias)?"":" (día "+x.dias.join(", ")+")";return spName(x)+": "+x.uso+", "+ft(x.hi||"06:00")+" – "+ft(x.hf||"19:00")+dd}).join("\n");
-    return[i+1,e.nombre||"",e.facultad||"",ok?e.inicio:"",fin,n,ok?MES[pd(e.inicio).getMonth()]:"",isExt(e)?(e.lugar||"Fuera de la Universidad"):"Universidad El Bosque",sp,e.modalidad||"",e.estado||"Activo",e.notas||""]});
+    return[i+1,isAu(e)?"Programado por Aulas":"Evento de la Línea",e.nombre||"",e.facultad||"",ok?e.inicio:"",fin,n,ok?MES[pd(e.inicio).getMonth()]:"",isExt(e)?(e.lugar||"Fuera de la Universidad"):"Universidad El Bosque",sp,e.modalidad||"",e.estado||"Activo",e.notas||""]});
   const f=[];if($("#eMes").value)f.push("Mes: "+MES[+$("#eMes").value-1]);if($("#eFac").value)f.push("Facultad: "+$("#eFac").value);if($("#eTxt").value.trim())f.push("Búsqueda: "+$("#eTxt").value.trim());
   const t=new Date(),hoy=t.getDate()+"/"+(t.getMonth()+1)+"/"+t.getFullYear();
-  const blob=xlsx("Eventos 2027 – Línea de Eventos y Congresos","División de Educación Continuada · Universidad El Bosque · "+L.length+" eventos · Generado el "+hoy+(f.length?" · "+f.join(" · "):""),
-    ["N°","Evento","Facultad","Fecha de inicio","Fecha de finalización","Días","Mes","Sede","Espacios y horarios","Modalidad","Estado","Notas"],rows,[5,46,24,13,13,6,12,22,48,12,11,40],["n","s","s","d","d","n","s","s","s","s","s","s"]);
+  const blob=xlsx("Eventos 2027 – Línea de Eventos y Congresos","División de Educación Continuada · Universidad El Bosque · "+L.length+" registros · Generado el "+hoy+(f.length?" · "+f.join(" · "):""),
+    ["N°","Tipo","Evento","Facultad","Fecha de inicio","Fecha de finalización","Días","Mes","Sede","Espacios y horarios","Modalidad","Estado","Notas"],rows,[5,20,46,24,13,13,6,12,22,48,12,11,40],["n","s","s","s","d","d","n","s","s","s","s","s","s"]);
   await saveFile("Eventos_2027"+($("#eMes").value?"_"+MES[+$("#eMes").value-1]:"")+".xlsx",blob);
 });
 /* Datos */
 async function save(path,data){
   if(local){const[c,id]=path.split("/");(c==="eventos"?EV:SEG)[id]=data;renderAll();if(!keepLocal())status("Este navegador no permite guardar: los cambios se perderán al cerrar.");return}
+  if(sb){const[c,id]=path.split("/");const clean=JSON.parse(JSON.stringify(data));
+    const{error}=await sb.from(c).upsert({id,data:clean,updated_at:new Date().toISOString()});
+    if(error){status("No se pudo guardar: "+error.message);return}(c==="eventos"?EV:SEG)[id]=clean;renderAll();status("");return}
   if(!db){status("Sin conexión a la base de datos: el cambio no se guardó.");return}
   try{await db.doc(path).set(JSON.parse(JSON.stringify(data)));status("")}
   catch(err){if(err&&err.code==="invalid_argument"){canWrite=false;renderAll();status("Usted puede ver este sistema, pero no editarlo.")}else status("No se pudo guardar: "+(err&&err.message||"error"))}
@@ -531,7 +574,22 @@ document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.cl
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
   for(const v of["cal","ev","res"])$("#v-"+v).hidden=v!==b.dataset.v;tip.style.display="none"});
 fillFilters();renderAll();
+const loadJs=src=>new Promise((ok,ko)=>{const t=document.createElement("script");t.src=src;t.onload=ok;t.onerror=ko;document.head.appendChild(t)});
+async function startSupabase(){
+  try{await loadJs("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2")}catch{status("No se pudo cargar Supabase. Revise la conexión a internet.");return}
+  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const pull=async()=>{const[a,b]=await Promise.all([sb.from("eventos").select("id,data"),sb.from("seguimiento").select("id,data")]);
+    if(a.error||b.error){status("Error al leer Supabase: "+(a.error||b.error).message);return false}
+    EV={};a.data.forEach(r=>EV[r.id]=r.data);SEG={};b.data.forEach(r=>SEG[r.id]=r.data);renderAll();return true};
+  if(await pull())status(Object.keys(EV).length?"":"Aún no hay eventos guardados en Supabase.");
+  const onChg=p=>{const T=p.table==="eventos"?EV:SEG;if(p.eventType==="DELETE"){if(p.old&&p.old.id)delete T[p.old.id]}else if(p.new&&p.new.id)T[p.new.id]=p.new.data;renderAll()};
+  sb.channel("auditorios2027").on("postgres_changes",{event:"*",schema:"public",table:"eventos"},onChg)
+    .on("postgres_changes",{event:"*",schema:"public",table:"seguimiento"},onChg).subscribe();
+  addEventListener("focus",()=>pull());
+  $("#dl").hidden=false;
+}
 (async()=>{
+  if(SUPABASE_URL&&SUPABASE_KEY){await startSupabase();return}
   try{db=(typeof claude!=="undefined"&&claude.use)?await claude.use("db"):null}catch{db=null}
   if(!db){local=true;loadLocal();renderAll();$("#dl").hidden=false;status("Modo local: los cambios se guardan solo en este computador y en este navegador.");return}
   try{const dlc=await claude.use("downloads");if(dlc)$("#dl").hidden=false}catch{}
