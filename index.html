@@ -49,6 +49,7 @@ nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
     <div class="kpis" id="kpis"></div>
   </div>
   <div id="status">Cargando datos…</div>
+  <div id="online" style="font-size:13px;color:#cfe3df;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center"></div>
   <nav class="tabs" role="tablist">
     <button role="tab" id="t-cal" aria-selected="true" data-v="cal">Calendario</button>
     <button role="tab" id="t-ev" aria-selected="false" data-v="ev">Eventos</button>
@@ -218,6 +219,19 @@ dialog form{max-height:88vh;overflow:auto}
   <div style="display:flex;justify-content:flex-end"><button class="btn ghost" type="button" id="dayClose">Cerrar</button></div>
 </div></dialog>
 
+<dialog id="who"><form method="dialog" style="padding:20px;display:grid;gap:12px">
+  <h2 style="font-size:20px">¿Quién está usando el sistema?</h2>
+  <p class="sub" style="margin:0">Su nombre se muestra a las otras personas conectadas y queda en cada cambio que haga.</p>
+  <label style="display:grid;gap:4px;font-size:13px;font-weight:600">Su nombre<input id="whoName" required maxlength="40" placeholder="Ej.: Leidy"></label>
+  <div style="display:flex;justify-content:flex-end"><button class="btn" value="ok">Entrar</button></div>
+</form></dialog>
+
+<dialog id="cfl"><form method="dialog" style="padding:20px;display:grid;gap:14px">
+  <h2 style="font-size:20px">Otra persona cambió este evento</h2>
+  <p id="cflT" style="margin:0"></p>
+  <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" value="no">Descartar mis cambios</button><button class="btn" value="si">Guardar mi versión</button></div>
+</form></dialog>
+
 <dialog id="cfm"><form method="dialog" style="padding:20px;display:grid;gap:14px">
   <p id="cfmT" style="margin:0"></p>
   <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" value="no">No</button><button class="btn" value="si" style="background:var(--fe)">Sí, eliminar</button></div>
@@ -379,6 +393,7 @@ function evFiltered(all){
 function fillFac(){const cur=$("#eFac").value,used=[...new Set(Object.values(EV).map(e=>e.facultad).filter(Boolean))].sort();
   $("#eFac").innerHTML=`<option value="">Todas las facultades</option>`+used.map(f=>`<option${f===cur?" selected":""}>${esc(f)}</option>`).join("");
   $("#facList").innerHTML=[...new Set(FACS.concat(used))].map(f=>`<option value="${esc(f)}">`).join("")}
+const when=t=>{const d=new Date(t);if(isNaN(d))return"";return d.getDate()+" "+MES[d.getMonth()].slice(0,3).toLowerCase()+", "+d.toLocaleTimeString("es-CO",{hour:"numeric",minute:"2-digit"})};
 const fold=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 function renderEv(){
   const all=Object.entries(EV).sort((a,b)=>String(a[1].inicio||"9").localeCompare(String(b[1].inicio||"9")));
@@ -389,7 +404,7 @@ function renderEv(){
     const ch=isExt(e)?`<div class="chip" style="border-color:var(--ex)"><b>Fuera de la Universidad</b> · ${esc(e.lugar||"lugar por definir")} · sin reservas en SALA</div>`:espacios(e).map(x=>{const dd=x.dias==="todos"||!Array.isArray(x.dias)?"todos los días":"día "+x.dias.join(", ");
       return `<div class="chip"><b>${esc(spName(x))}</b> · ${esc(x.uso)} · ${esc(dd)} · ${esc(ft(x.hi||"06:00"))} – ${esc(ft(x.hf||"19:00"))}${x.montaje?" · montaje día antes":""}</div>`}).join("");
     return `<tr data-id="${esc(id)}" class="${e.estado==="Cancelado"?"cancel":""}">
-    <td class="nm">${isAu(e)?'<span class="pill" style="background:var(--au);color:#fff;margin-right:6px">Aulas</span>':""}${esc(e.nombre)}<div class="sub" style="color:var(--dk);font-weight:700">${esc(e.facultad||"Facultad sin definir")}</div>${e.notas?`<div class="sub">${esc(e.notas)}</div>`:""}</td>
+    <td class="nm">${isAu(e)?'<span class="pill" style="background:var(--au);color:#fff;margin-right:6px">Aulas</span>':""}${esc(e.nombre)}<div class="sub" style="color:var(--dk);font-weight:700">${esc(e.facultad||"Facultad sin definir")}</div>${e.notas?`<div class="sub">${esc(e.notas)}</div>`:""}${META["eventos/"+id]&&META["eventos/"+id].ed?`<div class="sub" style="font-style:italic">Último cambio: ${esc(META["eventos/"+id].ed)}${META["eventos/"+id].at?" · "+esc(when(META["eventos/"+id].at)):""}</div>`:""}</td>
     <td><input type="date" data-f="inicio" value="${esc(okDate(e.inicio)?e.inicio:"")}" min="2027-01-01" max="2027-12-31"${dis}></td>
     <td><input type="number" data-f="dias" min="1" max="15" value="${n}"${dis}></td>
     <td style="white-space:nowrap">${esc(fin)}</td>
@@ -401,14 +416,14 @@ function renderEv(){
 $("#evBody").addEventListener("change",async e=>{
   const t=e.target,f=t.dataset.f,id=t.closest("tr")?.dataset.id;if(!f||!id||!EV[id])return;
   let v=t.value;if(f==="dias")v=Math.max(1,Math.min(15,parseInt(v)||1));if(f==="inicio"&&!okDate(v))return;
-  await save("eventos/"+id,{...EV[id],espacios:espacios(EV[id]),[f]:v});
+  await save("eventos/"+id,{...EV[id],espacios:espacios(EV[id]),[f]:v},{field:f});
 });
 $("#evBody").addEventListener("click",e=>{
   const b=e.target.closest("button[data-a]");if(!b)return;const id=b.closest("tr").dataset.id;
   if(b.dataset.a==="edit")openDlg(id);
   if(b.dataset.a==="del"){$("#cfmT").textContent=`¿Eliminar «${EV[id]?.nombre||""}» y todas sus reservas? Si solo cambia de planes, mejor marque el estado como «Cancelado».`;
     $("#cfm").returnValue="";$("#cfm").showModal();$("#cfm").onclose=async()=>{if($("#cfm").returnValue!=="si")return;if(local){delete EV[id];keepLocal();renderAll();return}
-      if(sb){const{error}=await sb.from("eventos").delete().eq("id",id);if(error){status("No se pudo eliminar: "+error.message);return}delete EV[id];renderAll();status("");return}
+      if(sb){const{error}=await sb.from("eventos").delete().eq("id",id);if(error){status("No se pudo eliminar: "+error.message);return}delete EV[id];delete META["eventos/"+id];renderAll();status("");return}
       if(db){try{await db.doc("eventos/"+id).delete();status("")}catch(err){status("No se pudo eliminar: "+(err.message||err.code))}}}}
 });
 
@@ -437,8 +452,9 @@ function readSp(){
 }
 const nDias=()=>Math.max(1,Math.min(15,parseInt($("#evForm").dias.value)||1));
 function drawSp(L){$("#spList").innerHTML=L.map(x=>spRow(x,nDias())).join("")||'<p class="sub" style="margin:0">Agregue al menos un espacio.</p>'}
+let openVer=0;
 function openDlg(id,tipo){
-  editId=id||null;const f=$("#evForm"),e=id?EV[id]:{dias:1,modalidad:"Presencial",tipo:tipo||"evento"};
+  editId=id||null;openVer=id&&META["eventos/"+id]?META["eventos/"+id].v:0;const f=$("#evForm"),e=id?EV[id]:{dias:1,modalidad:"Presencial",tipo:tipo||"evento"};
   const au=isAu(e);f.tipo.value=au?"aulas":"evento";
   $("#dlgT").textContent=(id?"Editar ":"Agregar ")+(au?"programación de Aulas":"evento");
   f.nombre.value=e.nombre||"";f.inicio.value=okDate(e.inicio)?e.inicio:"";f.dias.value=e.dias||1;f.modalidad.value=e.modalidad||"Presencial";f.notas.value=e.notas||"";f.facultad.value=e.facultad||"";f.sede.value=isExt(e)?"externa":"universidad";f.lugar.value=e.lugar||"";sedeUI();
@@ -463,7 +479,7 @@ $("#evForm").addEventListener("submit",async ev=>{
   if(!d.nombre||!okDate(d.inicio))return;
   const base=editId?{...EV[editId]}:{estado:"Activo"};for(const k of["auditorio","almuerzos","espacioAlmuerzo","montaje"])delete base[k];
   const id=editId||(d.nombre.normalize("NFD").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase().slice(0,40)+"-"+Date.now().toString(36));
-  await save("eventos/"+id,{...base,...d});
+  await save("eventos/"+id,{...base,...d},{expect:editId?openVer:0,dialog:true});
 });
 
 /* Reservas */
@@ -482,7 +498,7 @@ function filtered(){
 function renderRes(){
   const L=filtered(),dis=canWrite?"":" disabled";
   $("#resBody").innerHTML=L.length?L.map(r=>{const[bg,fg]=ECOL[r.estado]||ECOL["Por solicitar"],d=pd(r.fecha);
-    return `<tr data-k="${esc(r.key)}" class="${r.canc?"cancel":""}">
+    return `<tr data-k="${esc(r.key)}" class="${r.canc?"cancel":""}"${META["seguimiento/"+r.key]&&META["seguimiento/"+r.key].ed?` title="Último cambio: ${esc(META["seguimiento/"+r.key].ed)}"`:""}>
     <td style="white-space:nowrap"><b>${d.getDate()} ${MES[d.getMonth()].slice(0,3).toLowerCase()}</b><div class="sub">${DIA[d.getDay()]}</div></td>
     <td class="nm">${esc(r.ev)}<div class="sub">${r.dia?"Día "+r.dia:"Día anterior"}</div></td>
     <td>${esc(r.uso)}</td><td style="white-space:nowrap">${esc(r.aud)}</td>
@@ -501,7 +517,7 @@ $("#eTxt").addEventListener("input",renderEv);$("#eMes").addEventListener("chang
 $("#resBody").addEventListener("change",async e=>{
   const t=e.target,f=t.dataset.f,k=t.closest("tr")?.dataset.k;if(!f||!k)return;
   const cur={...(SEG[k]||{})};cur[f]=t.value.trim();if((SEG[k]||{})[f]===cur[f])return;
-  await save("seguimiento/"+k,cur);
+  await save("seguimiento/"+k,cur,{field:f});
 });
 function tableRows(){return[["Fecha","Día","Evento","Uso","Espacio","Hora inicio","Hora fin","Estado","ID reserva SALA","Fecha solicitud","Observaciones","Alerta"]].concat(
   filtered().map(r=>{const d=pd(r.fecha);return[d.getDate()+"/"+(d.getMonth()+1)+"/2027",DIA[d.getDay()],r.ev,r.uso,r.aud,ft(r.hi),ft(r.hf),r.estado,r.idSala,r.sol,r.obs,r.alerta]}))}
@@ -560,16 +576,50 @@ $("#xlsEv").addEventListener("click",async()=>{
   await saveFile("Eventos_2027"+($("#eMes").value?"_"+MES[+$("#eMes").value-1]:"")+".xlsx",blob);
 });
 /* Datos */
-async function save(path,data){
+const META={};let pending=false;
+const ME=()=>{try{return localStorage.getItem("auditorios2027_nombre")||""}catch{return ME._||""}};
+function applyRow(c,id,row){const T=c==="eventos"?EV:SEG,k=c+"/"+id;
+  if(!row){delete T[id];delete META[k];return}T[id]=row.data;META[k]={v:row.version||1,ed:row.editor||"",at:row.updated_at||""}}
+const COLS="id,data,version,editor,updated_at";
+async function saveSb(path,data,o){
+  const[c,id]=path.split("/"),clean=JSON.parse(JSON.stringify(data)),m=META[path];
+  const expect=o.expect!=null?o.expect:(m?m.v:0);
+  const row={data:clean,version:expect+1,editor:ME(),updated_at:new Date().toISOString()};
+  status("Guardando…");
+  let res=expect?await sb.from(c).update(row).eq("id",id).eq("version",expect).select(COLS):await sb.from(c).insert({id,...row}).select(COLS);
+  const dup=res.error&&res.error.code==="23505";
+  if(res.error&&!dup){status("No se pudo guardar: "+res.error.message);return false}
+  if(!dup&&res.data&&res.data.length){applyRow(c,id,res.data[0]);status("");renderAll();return true}
+  /* Conflicto: alguien guardó antes */
+  const cur=await sb.from(c).select(COLS).eq("id",id).maybeSingle();
+  if(cur.error){status("No se pudo guardar: "+cur.error.message);return false}
+  applyRow(c,id,cur.data);renderAll();
+  if(!cur.data&&c==="eventos"&&expect){status("Este evento fue eliminado por otra persona.");return false}
+  const now=META[path]?META[path].v:0;
+  if(o.field){if((o.n||0)>=4){status("No se pudo guardar: muchas personas editando a la vez. Intente de nuevo.");return false}
+    const baseD=cur.data?cur.data.data:{};return saveSb(path,{...baseD,[o.field]:clean[o.field]},{field:o.field,n:(o.n||0)+1,expect:now})}
+  const quien=cur.data&&cur.data.editor?cur.data.editor:"Otra persona";
+  $("#cflT").textContent=quien+" guardó cambios en «"+(clean.nombre||"este registro")+"» mientras usted lo editaba. Si guarda su versión, reemplaza lo que hizo "+(cur.data&&cur.data.editor?cur.data.editor:"esa persona")+". Si la descarta, verá lo que quedó guardado.";
+  $("#cfl").returnValue="";$("#cfl").showModal();
+  const ok=await new Promise(r=>$("#cfl").addEventListener("close",()=>r($("#cfl").returnValue==="si"),{once:true}));
+  status("");if(!ok){renderAll();return false}
+  return saveSb(path,data,{expect:now,retry:true});
+}
+async function save(path,data,opts){
   if(local){const[c,id]=path.split("/");(c==="eventos"?EV:SEG)[id]=data;renderAll();if(!keepLocal())status("Este navegador no permite guardar: los cambios se perderán al cerrar.");return}
-  if(sb){const[c,id]=path.split("/");const clean=JSON.parse(JSON.stringify(data));
-    const{error}=await sb.from(c).upsert({id,data:clean,updated_at:new Date().toISOString()});
-    if(error){status("No se pudo guardar: "+error.message);return}(c==="eventos"?EV:SEG)[id]=clean;renderAll();status("");return}
+  if(sb)return saveSb(path,data,opts||{});
   if(!db){status("Sin conexión a la base de datos: el cambio no se guardó.");return}
   try{await db.doc(path).set(JSON.parse(JSON.stringify(data)));status("")}
   catch(err){if(err&&err.code==="invalid_argument"){canWrite=false;renderAll();status("Usted puede ver este sistema, pero no editarlo.")}else status("No se pudo guardar: "+(err&&err.message||"error"))}
 }
-function renderAll(){R=reservas();renderKpis(R);renderCal(R);fillFac();renderEv();fillSpaces();renderRes()}
+function busy(){const a=document.activeElement;return $("#dlg").open||!!(a&&a.closest&&a.closest("#evBody,#resBody")&&/^(INPUT|SELECT)$/.test(a.tagName))}
+function renderAll(){R=reservas();renderKpis(R);renderCal(R);fillFac();
+  const a=document.activeElement,tr=a&&a.closest?a.closest("tr[data-id],tr[data-k]"):null,f=a&&a.dataset?a.dataset.f:null,key=tr?(tr.dataset.id?'[data-id="'+tr.dataset.id+'"]':'[data-k="'+tr.dataset.k+'"]'):null;
+  renderEv();fillSpaces();renderRes();
+  if(key&&f){const el=document.querySelector("tr"+key+' [data-f="'+f+'"]');if(el)el.focus()}}
+function liveRender(){if(busy()){pending=true;R=reservas();renderKpis(R);renderCal(R)}else{pending=false;renderAll()}}
+document.addEventListener("focusout",()=>setTimeout(()=>{if(pending&&!busy())liveRender()},80));
+$("#dlg").addEventListener("close",()=>setTimeout(()=>{if(pending)liveRender()},80));
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
   for(const v of["cal","ev","res"])$("#v-"+v).hidden=v!==b.dataset.v;tip.style.display="none"});
@@ -578,13 +628,24 @@ const loadJs=src=>new Promise((ok,ko)=>{const t=document.createElement("script")
 async function startSupabase(){
   try{await loadJs("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2")}catch{status("No se pudo cargar Supabase. Revise la conexión a internet.");return}
   sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  const pull=async()=>{const[a,b]=await Promise.all([sb.from("eventos").select("id,data"),sb.from("seguimiento").select("id,data")]);
+  if(!ME()){$("#who").showModal();await new Promise(r=>$("#who").addEventListener("close",r,{once:true}));
+    const n=$("#whoName").value.trim()||"Sin nombre";try{localStorage.setItem("auditorios2027_nombre",n)}catch{ME._=n}}
+  const pull=async()=>{const[a,b]=await Promise.all([sb.from("eventos").select(COLS),sb.from("seguimiento").select(COLS)]);
     if(a.error||b.error){status("Error al leer Supabase: "+(a.error||b.error).message);return false}
-    EV={};a.data.forEach(r=>EV[r.id]=r.data);SEG={};b.data.forEach(r=>SEG[r.id]=r.data);renderAll();return true};
+    EV={};SEG={};for(const k in META)delete META[k];a.data.forEach(r=>applyRow("eventos",r.id,r));b.data.forEach(r=>applyRow("seguimiento",r.id,r));liveRender();return true};
   if(await pull())status(Object.keys(EV).length?"":"Aún no hay eventos guardados en Supabase.");
-  const onChg=p=>{const T=p.table==="eventos"?EV:SEG;if(p.eventType==="DELETE"){if(p.old&&p.old.id)delete T[p.old.id]}else if(p.new&&p.new.id)T[p.new.id]=p.new.data;renderAll()};
-  sb.channel("auditorios2027").on("postgres_changes",{event:"*",schema:"public",table:"eventos"},onChg)
-    .on("postgres_changes",{event:"*",schema:"public",table:"seguimiento"},onChg).subscribe();
+  const onChg=p=>{if(p.eventType==="DELETE"){if(p.old&&p.old.id)applyRow(p.table,p.old.id,null)}else if(p.new&&p.new.id)applyRow(p.table,p.new.id,p.new);liveRender()};
+  const yo=Math.random().toString(36).slice(2);
+  const ch=sb.channel("auditorios2027",{config:{presence:{key:yo}}});
+  const showOnline=()=>{const st=ch.presenceState(),names=[];for(const k in st){const n=st[k][0]&&st[k][0].name;if(n)names.push(k===yo?n+" (usted)":n)}
+    $("#online").innerHTML=`<span>● En línea: ${esc(names.join(", ")||ME())}</span><button type="button" id="cambiaNombre" style="background:none;border:0;color:#cfe3df;text-decoration:underline;cursor:pointer;padding:4px 0">Cambiar mi nombre</button>`};
+  ch.on("postgres_changes",{event:"*",schema:"public",table:"eventos"},onChg)
+    .on("postgres_changes",{event:"*",schema:"public",table:"seguimiento"},onChg)
+    .on("presence",{event:"sync"},showOnline)
+    .subscribe(async st=>{if(st==="SUBSCRIBED"){status("");await ch.track({name:ME()});pull()}
+      else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED")status("Se perdió la conexión en vivo. Reintentando… (los cambios de otras personas pueden tardar en verse)")});
+  $("#online").addEventListener("click",async e=>{if(!e.target.closest("#cambiaNombre"))return;$("#whoName").value=ME();$("#who").showModal();
+    await new Promise(r=>$("#who").addEventListener("close",r,{once:true}));const n=$("#whoName").value.trim();if(n){try{localStorage.setItem("auditorios2027_nombre",n)}catch{ME._=n}await ch.track({name:n})}});
   addEventListener("focus",()=>pull());
   $("#dl").hidden=false;
 }
